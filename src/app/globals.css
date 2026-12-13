@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+/* Custom utilities */
+@layer utilities {
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 0.125rem;
+    padding: 0.125rem 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+  .badge-primary {
+    background-color: var(--color-primary-100);
+    color: var(--color-primary-800);
+  }
+  .badge-success {
+    background-color: var(--color-green-100);
+    color: var(--color-green-800);
+  }
+  .badge-warning {
+    background-color: var(--color-yellow-100);
+    color: var(--color-yellow-800);
+  }
+  .badge-error {
+    background-color: var(--color-red-100);
+    color: var(--color-red-800);
+  }
+  .badge-info {
+    background-color: var(--color-blue-100);
+    color: var(--color-blue-800);
+  }
+  .badge-gray {
+    background-color: var(--color-gray-100);
+    color: var(--color-gray-800);
+  }
+}
+
+@theme {
+  --color-primary-100: #e0e7ef;
+  --color-primary-800: #1e3a5f;
+  --color-primary-900: #0f1e3a;
+  --color-green-100: #dcfce7;
+  --color-green-800: #166534;
+  --color-yellow-100: #fef9c3;
+  --color-yellow-800: #854d0e;
+  --color-red-100: #fee2e2;
+  --color-red-800: #991b1b;
+  --color-blue-100: #dbeafe;
+  --color-blue-800: #1e40af;
+  --color-gray-100: #f3f4f6;
+  --color-gray-800: #1f2937;
+}
