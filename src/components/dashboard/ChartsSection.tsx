@@ -18,11 +18,21 @@ import {
 
 interface ChartsSectionProps {
   userRole: string
+  departmentData?: Array<{ name: string; students: number }>
+  enrollmentTrend?: Array<{ month: string; enrolments: number }>
+  attendanceData?: Array<{ name: string; value: number }>
+  performanceData?: Array<{ name: string; value: number }>
 }
 
 const CHART_COLORS = ['#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#6366f1']
 
-export function ChartsSection({ userRole }: ChartsSectionProps) {
+export function ChartsSection({
+  userRole,
+  departmentData = [],
+  enrollmentTrend = [],
+  attendanceData = [],
+  performanceData = [],
+}: ChartsSectionProps) {
   const { resolvedTheme } = useTheme()
   const isDark = resolvedTheme === 'dark'
 
@@ -39,46 +49,6 @@ export function ChartsSection({ userRole }: ChartsSectionProps) {
   const tooltipItemStyle = {
     color: isDark ? '#38bdf8' : '#0284c7',
   }
-
-  // Sample data - in production this would come from the server
-  const departmentData = [
-    { name: 'Computer Science', students: 245 },
-    { name: 'Business', students: 189 },
-    { name: 'Engineering', students: 156 },
-    { name: 'Arts', students: 134 },
-    { name: 'Sciences', students: 112 },
-    { name: 'Medicine', students: 98 },
-  ]
-
-  const enrollmentTrend = [
-    { month: 'Jan', enrolments: 45 },
-    { month: 'Feb', enrolments: 52 },
-    { month: 'Mar', enrolments: 48 },
-    { month: 'Apr', enrolments: 61 },
-    { month: 'May', enrolments: 55 },
-    { month: 'Jun', enrolments: 67 },
-    { month: 'Jul', enrolments: 72 },
-    { month: 'Aug', enrolments: 89 },
-    { month: 'Sep', enrolments: 124 },
-    { month: 'Oct', enrolments: 118 },
-    { month: 'Nov', enrolments: 103 },
-    { month: 'Dec', enrolments: 87 },
-  ]
-
-  const attendanceData = [
-    { name: 'Present', value: 78 },
-    { name: 'Absent', value: 12 },
-    { name: 'Late', value: 6 },
-    { name: 'Excused', value: 4 },
-  ]
-
-  const performanceData = [
-    { name: 'A (90-100)', value: 15 },
-    { name: 'B (80-89)', value: 28 },
-    { name: 'C (70-79)', value: 32 },
-    { name: 'D (60-69)', value: 18 },
-    { name: 'F (<60)', value: 7 },
-  ]
 
   return (
     <div className="space-y-6">

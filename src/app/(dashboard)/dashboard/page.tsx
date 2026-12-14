@@ -27,6 +27,10 @@ export default async function DashboardPage() {
     recentApplications,
     upcomingExams,
     recentPayments,
+    deptCounts,
+    yearEnrolments,
+    attendanceCounts,
+    publishedResults,
   ] = await Promise.all([
     prisma.student.count(),
     prisma.student.count({ where: { status: 'ACTIVE' } }),
@@ -76,6 +80,22 @@ export default async function DashboardPage() {
         },
       },
     }),
+    prisma.department.findMany({
+      where: { isActive: true },
+      select: { name: true, _count: { select: { students: true } } },
+    }),
+    prisma.enrolment.findMany({
+      where: { createdAt: { gte: new Date(new Date().getFullYear(), 0, 1) } },
+      select: { createdAt: true },
+    }),
+    prisma.attendance.groupBy({
+      by: ['status'],
+      _count: { _all: true },
+    }),
+    prisma.result.findMany({
+      where: { status: 'PUBLISHED' },
+      select: { grade: true },
+    }),
   ])
 
   const stats = {
@@ -89,6 +109,22 @@ export default async function DashboardPage() {
     totalCourses,
     activeEnrolments,
   }
+
+  const departmentData = deptCounts.map(d => ({ name: d.name, students: d._count.students }))
+
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+  const monthBuckets = Array(12).fill(0)
+  for (const e of yearEnrolments) monthBuckets[e.createdAt.getMonth()]++
+  const enrollmentTrend = months.map((month, i) => ({ month, enrolments: monthBuckets[i] }))
+
+  const attendanceData = attendanceCounts.map(a => ({ name: a.status, value: a._count._all }))
+
+  const gradeBuckets: Record<string, number> = {}
+  for (const r of publishedResults) {
+    const key = r.grade || 'Ungraded'
+    gradeBuckets[key] = (gradeBuckets[key] || 0) + 1
+  }
+  const performanceData = Object.entries(gradeBuckets).map(([name, value]) => ({ name, value }))
 
   return (
     <div className="space-y-6 min-h-svh">
@@ -107,7 +143,13 @@ export default async function DashboardPage() {
 
       <div className="grid gap-6 lg:grid-cols-2 xl:grid-cols-3">
         <div className="lg:col-span-2 xl:col-span-2">
-          <ChartsSection userRole={session.user.role || 'STUDENT'} />
+          <ChartsSection
+            userRole={session.user.role || 'STUDENT'}
+            departmentData={departmentData}
+            enrollmentTrend={enrollmentTrend}
+            attendanceData={attendanceData}
+            performanceData={performanceData}
+          />
         </div>
         <div className="space-y-6">
           <QuickActions userRole={session.user.role || 'STUDENT'} />
