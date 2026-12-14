@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 /* Custom utilities */
 @layer utilities {
@@ -37,6 +38,13 @@
 }
 
 @theme {
+  --color-app-bg: #070D19;
+  --color-sidebar-bg: #0B1220;
+  --color-card-bg: white; /* fallback */
+  --color-card-bg-dark: #ffffff08; /* white/[0.03] */
+  --color-accent-cyan: #22d3ee; /* cyan-400 */
+  --color-accent-emerald: #34d399; /* emerald-400 */
+
   --color-primary-100: #e0e7ef;
   --color-primary-800: #1e3a5f;
   --color-primary-900: #0f1e3a;
@@ -50,4 +58,10 @@
   --color-blue-800: #1e40af;
   --color-gray-100: #f3f4f6;
   --color-gray-800: #1f2937;
+}
+
+@layer base {
+  .dark {
+    --background: var(--color-app-bg);
+  }
 }

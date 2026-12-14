@@ -184,7 +184,7 @@ export function StudentsTable({ students, onEdit, onDelete }: StudentsTableProps
                     </td>
                     <td className="hidden lg:table-cell">
                       <span className="text-sm text-gray-600 dark:text-gray-400">
-                        {student._count.enrolments}
+                        {student._count?.enrolments ?? 0}
                       </span>
                     </td>
                     <td>

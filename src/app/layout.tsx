@@ -6,8 +6,8 @@ import { Providers } from '@/components/layout/DashboardLayout'
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
 
 export const metadata: Metadata = {
-  title: 'Institute Management System',
-  description: 'Comprehensive Institute Management System for Academic Administration',
+  title: 'Institute Management System | Admin V2',
+  description: 'Next-gen institute administration platform',
 }
 
 export default function RootLayout({

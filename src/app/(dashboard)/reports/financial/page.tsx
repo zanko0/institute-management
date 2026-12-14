@@ -104,11 +104,10 @@ export default async function FinancialReportsPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {(revenueByCategory as any[]).map((row) => (
-                    <tr key={row.categoryId}>
-                      <td className="font-mono text-sm">{row.categoryId}</td>
-                      <td className="text-sm text-gray-500">
-                        ${Number(row._sum.amount || 0).toLocaleString()}
+                  {(revenueByCategory as any[]).map((row, index) => (
+                   <tr key={row.feeCategoryId ?? row.categoryId ?? `category-${index}`}>
+                     <td className="font-mono text-sm">
+                       {row.feeCategoryId ?? row.categoryId ?? 'Uncategorized'}
                       </td>
                     </tr>
                   ))}

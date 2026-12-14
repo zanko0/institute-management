@@ -20,8 +20,13 @@ export async function GET(request: Request) {
       select: {
         id: true,
         studentId: true,
+        status: true,
+        admissionDate: true,
+        dateOfBirth: true,
+        gender: true,
+        address: true,
         user: {
-          select: { firstName: true, lastName: true, email: true }
+          select: { firstName: true, lastName: true, email: true, phone: true }
         },
         department: {
           select: { name: true, code: true }
@@ -31,6 +36,9 @@ export async function GET(request: Request) {
         },
         currentYear: true,
         currentSemester: true,
+        _count: {
+          select: { enrolments: true }
+        },
       },
       orderBy: { studentId: 'asc' },
     })

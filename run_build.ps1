@@ -1,0 +1,1 @@
+@"C:\Users\StartClick\Desktop\project\institute-management Working\build.bat"@"C:\Users\StartClick\Desktop\project\institute-management Working"

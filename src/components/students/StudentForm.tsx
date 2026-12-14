@@ -42,40 +42,44 @@ export function StudentForm({ mode, student, onClose, onSuccess }: StudentFormPr
     currentSemester: 1,
     status: 'ACTIVE',
   })
-
+  const toDateInputValue = (value?: string | Date | null) => {
+  if (!value) return ''
+  const d = new Date(value)
+  return Number.isNaN(d.getTime()) ? '' : d.toISOString().split('T')[0]
+  }
   useEffect(() => {
     fetch('/api/departments/list')
       .then(res => res.json())
-      .then(data => setDepartments(data))
+      .then(data => setDepartments(Array.isArray(data) ? data : (data.departments ?? [])))
       .catch(() => {})
 
     fetch('/api/programmes/list')
       .then(res => res.json())
-      .then(data => setProgrammes(data))
+      .then(data => setProgrammes(Array.isArray(data) ? data : (data.programmes ?? [])))
       .catch(() => {})
 
     if (mode === 'edit' && student) {
       setFormData({
-        studentId: student.studentId,
+        studentId: student.studentId || '',
         firstName: student.user?.firstName || '',
         lastName: student.user?.lastName || '',
         email: student.user?.email || '',
         phone: student.user?.phone || '',
         password: '',
-        admissionDate: new Date(student.admissionDate).toISOString().split('T')[0],
-        dateOfBirth: new Date(student.dateOfBirth).toISOString().split('T')[0],
-        gender: student.gender,
-        address: student.address,
-        emergencyContact: student.emergencyContact,
-        emergencyPhone: student.emergencyPhone,
+        admissionDate: toDateInputValue(student.admissionDate),
+        dateOfBirth: toDateInputValue(student.dateOfBirth),
+        gender: student.gender || 'Male',
+        address: student.address || '',
+        emergencyContact: student.emergencyContact || '',
+        emergencyPhone: student.emergencyPhone || '',
         guardianName: student.guardianName || '',
         guardianPhone: student.guardianPhone || '',
         guardianEmail: student.guardianEmail || '',
-        departmentId: student.departmentId,
-        programmeId: student.programmeId,
-        currentYear: student.currentYear,
-        currentSemester: student.currentSemester,
-        status: student.status,
+        departmentId: student.departmentId || '',
+        programmeId: student.programmeId || '',
+        currentYear: student.currentYear ?? 1,
+        currentSemester: student.currentSemester ?? 1,
+        status: student.status || 'ACTIVE',
       })
     }
   }, [mode, student])
@@ -342,7 +346,7 @@ export function StudentForm({ mode, student, onClose, onSuccess }: StudentFormPr
                 required
               >
                 <option value="">Select department</option>
-                {departments.map(dept => (
+                {(Array.isArray(departments) ? departments : []).map(dept => (
                   <option key={dept.id} value={dept.id}>
                     {dept.name} ({dept.code})
                   </option>
@@ -360,7 +364,7 @@ export function StudentForm({ mode, student, onClose, onSuccess }: StudentFormPr
                 required
               >
                 <option value="">Select programme</option>
-                {programmes.map(prog => (
+                {(Array.isArray(programmes) ? programmes : []).map(prog => (
                   <option key={prog.id} value={prog.id}>
                     {prog.name} ({prog.code})
                   </option>

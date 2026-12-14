@@ -91,14 +91,14 @@ export default async function DashboardPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 min-h-svh">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-[#E2E8F0]">
             Welcome back, {session.user.firstName || 'User'}
           </h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-1">
-            Here's an overview of your institute's current status.
+          <p className="text-slate-600 dark:text-slate-400 mt-1">
+            Here&apos;s an overview of your institute&apos;s current status.
           </p>
         </div>
       </div>

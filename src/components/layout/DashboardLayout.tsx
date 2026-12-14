@@ -41,8 +41,7 @@ export function DashboardLayout({ children, userRole }: DashboardLayoutProps) {
   }
 
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+      <div className="min-h-svh bg-slate-50 text-slate-900 dark:bg-[#070D19] dark:text-slate-100">
         <Sidebar
           userRole={userRole}
           collapsed={sidebarCollapsed}
@@ -74,10 +73,15 @@ export function DashboardLayout({ children, userRole }: DashboardLayoutProps) {
         </div>
         <Toaster position="top-right" richColors />
       </div>
-    </ThemeProvider>
   )
 }
 
 export function Providers({ children }: { children: React.ReactNode }) {
-  return <SessionProvider>{children}</SessionProvider>
+  return (
+    <SessionProvider>
+      <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+        {children}
+      </ThemeProvider>
+    </SessionProvider>
+  )
 }

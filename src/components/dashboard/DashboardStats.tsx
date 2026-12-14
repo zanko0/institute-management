@@ -9,7 +9,6 @@ import {
   Building2,
   BookOpen,
   Calendar,
-  DollarSign,
   TrendingUp,
 } from 'lucide-react'
 
@@ -17,7 +16,6 @@ interface StatCardProps {
   title: string
   value: number | string
   icon: React.ComponentType<{ className?: string }>
-  color: string
   trend?: {
     value: number
     label: string
@@ -25,34 +23,34 @@ interface StatCardProps {
   href?: string
 }
 
-function StatCard({ title, value, icon: Icon, color, trend, href }: StatCardProps) {
+function StatCard({ title, value, icon: Icon, trend, href }: StatCardProps) {
   return (
     <a
       href={href}
       className={cn(
-        'card p-6 hover:shadow-md transition-shadow',
+        'block rounded-2xl p-5 bg-white border border-slate-200 shadow-sm hover:shadow-md dark:bg-white/[0.04] dark:border-white/10 dark:shadow-none dark:hover:bg-white/[0.06] transition-all',
         href && 'cursor-pointer'
       )}
     >
-      <div className="flex items-start justify-between">
+      <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">
+          <p className="text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">
             {title}
           </p>
-          <p className="text-3xl font-bold text-gray-900 dark:text-white">
+          <p className="text-3xl font-bold tabular-nums text-slate-900 dark:text-white">
             {value}
           </p>
           {trend && (
             <div className="flex items-center gap-1 mt-2">
-              <TrendingUp className="w-4 h-4 text-green-600" />
-              <span className="text-sm text-green-600 dark:text-green-400 font-medium">
+              <TrendingUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              <span className="text-sm text-emerald-600 dark:text-emerald-400 font-medium tabular-nums">
                 {trend.value > 0 ? '+' : ''}{trend.value}% {trend.label}
               </span>
             </div>
           )}
         </div>
-        <div className={cn('p-3 rounded-xl', color)}>
-          <Icon className="w-6 h-6 text-white" />
+        <div className="p-3 rounded-xl bg-slate-100 text-slate-700 dark:bg-[#1F2838] dark:text-cyan-400">
+          <Icon className="w-6 h-6" />
         </div>
       </div>
     </a>
@@ -80,63 +78,54 @@ export function DashboardStats({ stats, userRole }: DashboardStatsProps) {
       title: 'Total Students',
       value: stats.totalStudents,
       icon: Users,
-      color: 'bg-primary-500',
       href: '/students',
     },
     {
       title: 'Active Students',
       value: stats.activeStudents,
       icon: UserCheck,
-      color: 'bg-green-500',
       href: '/students?status=ACTIVE',
     },
     {
       title: 'Graduated',
       value: stats.graduatedStudents,
       icon: GraduationCap,
-      color: 'bg-purple-500',
       href: '/students?status=GRADUATED',
     },
     {
       title: 'Pending Admissions',
       value: stats.pendingAdmissions,
       icon: UserPlus,
-      color: 'bg-yellow-500',
       href: '/admissions?status=PENDING',
     },
     {
       title: 'Total Teachers',
       value: stats.totalTeachers,
       icon: GraduationCap,
-      color: 'bg-blue-500',
       href: '/teachers',
     },
     {
       title: 'Total Staff',
       value: stats.totalStaff,
       icon: Users,
-      color: 'bg-gray-500',
       href: '/staff',
     },
     {
       title: 'Departments',
       value: stats.totalDepartments,
       icon: Building2,
-      color: 'bg-indigo-500',
       href: '/departments',
     },
     {
       title: 'Active Courses',
       value: stats.totalCourses,
       icon: BookOpen,
-      color: 'bg-teal-500',
       href: '/courses',
     },
     {
       title: 'Active Enrolments',
       value: stats.activeEnrolments,
       icon: Calendar,
-      color: 'bg-orange-500',
       href: '/enrolments',
     },
   ]
