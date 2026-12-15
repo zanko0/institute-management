@@ -52,7 +52,7 @@ export function ChartsSection({
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl bg-white border border-slate-200 shadow-sm dark:bg-white/[0.04] dark:border-white/10 dark:shadow-none">
+      <div className="rounded-2x1 glass-card animate-glass-in">
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-white/10">
           <h2 className="text-lg font-semibold text-slate-900 dark:text-[#E2E8F0]">
             Student Distribution by Department
@@ -63,14 +63,19 @@ export function ChartsSection({
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={departmentData} layout="vertical">
                 <CartesianGrid strokeDasharray="3 3" stroke="#64748b" strokeOpacity={0.2} vertical={false} />
-                <XAxis type="number" tick={{ fill: '#64748b', fontSize: 12 }} axisLine={false} tickLine={false} />
+                <XAxis
+                  type="number"
+                  allowDecimals={false}
+                  stroke="#94a3b8"
+                  fontSize={12}
+                />
                 <YAxis
                   type="category"
                   dataKey="name"
                   tick={{ fill: '#64748b', fontSize: 12 }}
                   axisLine={false}
                   tickLine={false}
-                  width={130}
+                  width={150}
                 />
                 <Tooltip
                   contentStyle={tooltipStyle}

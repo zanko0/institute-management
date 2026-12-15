@@ -40,7 +40,7 @@ export function RecentActivity({
   recentPayments,
 }: RecentActivityProps) {
   return (
-    <div className="rounded-2xl bg-white border border-slate-200 shadow-sm dark:bg-white/[0.04] dark:border-white/10 dark:shadow-none">
+    <div className="rounded-2xl glass-card animate-glass-in">
       <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-white/10">
         <h2 className="text-lg font-semibold text-slate-900 dark:text-[#E2E8F0]">
           Recent Activity

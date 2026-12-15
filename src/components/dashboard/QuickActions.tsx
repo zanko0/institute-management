@@ -89,7 +89,7 @@ export function QuickActions({ userRole }: QuickActionsProps) {
   )
 
   return (
-    <div className="rounded-2xl bg-white border border-slate-200 shadow-sm dark:bg-white/[0.04] dark:border-white/10 dark:shadow-none">
+    <div className="rounded-2xl glass-card animate-glass-in">
       <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-white/10">
         <h2 className="text-lg font-semibold text-slate-900 dark:text-[#E2E8F0]">
           Quick Actions
@@ -98,23 +98,18 @@ export function QuickActions({ userRole }: QuickActionsProps) {
       <div className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-1">
         {filteredActions.slice(0, 6).map((action, index) => (
           <Link
-            key={index}
+            key={action.title}
             href={action.href}
-            className="flex items-center gap-4 p-3.5 rounded-xl border border-slate-200 hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5 transition-colors duration-200"
+            className="flex items-center gap-4 p-4 rounded-xl glass-card glass-card-hover transition-all"
           >
-            <div className="p-2.5 rounded-xl bg-cyan-50 text-cyan-600 dark:bg-[#1F2838] dark:text-cyan-400">
-              <action.icon className="w-5 h-5" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="font-medium text-slate-900 dark:text-[#E2E8F0] truncate">
-                {action.title}
-              </p>
-              <p className="text-sm text-slate-600 dark:text-slate-400 truncate">
-                {action.description}
-              </p>
-            </div>
-            <Plus className="w-5 h-5 text-slate-400 shrink-0" />
-          </Link>
+           <div className="shrink-0 p-2.5 rounded-lg bg-slate-100 text-slate-700 dark:bg-[#1F2838] dark:text-cyan-400">
+            <action.icon className="w-5 h-5" />
+           </div>
+           <div className="min-w-0">
+           <p className="font-medium text-slate-900 dark:text-white">{action.title}</p>
+          <p className="text-sm text-slate-500 dark:text-slate-400 truncate">{action.description}</p>
+           </div>
+         </Link>
         ))}
       </div>
     </div>

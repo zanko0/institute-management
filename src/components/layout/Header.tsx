@@ -65,7 +65,7 @@ export function Header({ onMenuClick, sidebarCollapsed }: HeaderProps) {
   return (
     <header
       className={cn(
-        'fixed top-0 right-0 z-30 h-16 bg-white/90 text-slate-900 border-b border-slate-200 dark:bg-[#0B1220]/80 dark:text-slate-100 dark:border-white/10 backdrop-blur-md transition-all duration-300',
+        'fixed top-0 right-0 z-30 h-16 glass-surface text-slate-900 border-b border-slate-200/80 dark:text-slate-100 dark:border-white/10 transition-[left] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]',
         sidebarCollapsed ? 'left-16' : 'left-64'
       )}
     >

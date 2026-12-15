@@ -158,7 +158,16 @@ interface SidebarProps {
 
 export function Sidebar({ userRole, collapsed = false, onToggleCollapse }: SidebarProps) {
   const pathname = usePathname()
-  const [expandedSections, setExpandedSections] = useState<string[]>(sectionOrder)
+  const [expandedSections, setExpandedSections] = useState<string[]>(() => {
+    const activeSection = sectionOrder.find(section =>
+      navigation[section]?.some(
+        item => pathname === item.href || pathname.startsWith(item.href + '/')
+      )
+    )
+    return activeSection && activeSection !== 'dashboard'
+      ? ['dashboard', activeSection]
+      : ['dashboard']
+  })
 
   const toggleSection = (section: string) => {
     setExpandedSections(prev =>
@@ -177,19 +186,42 @@ export function Sidebar({ userRole, collapsed = false, onToggleCollapse }: Sideb
     Object.entries(navigation).filter(([, items]) => items.some(hasAccess))
   )
 
-  if (collapsed) {
-    return (
-      <aside className="fixed left-0 top-0 z-40 h-svh bg-white dark:bg-[#0B1220] border-r border-slate-200 dark:border-white/10 transition-all duration-300 w-16">
-        <div className="flex flex-col h-full">
-          <div className="flex items-center justify-center h-16 border-b border-slate-200 dark:border-white/10">
-            <Building2 className="w-7 h-7 text-cyan-600 dark:text-cyan-400" />
-          </div>
-          <nav className="flex-1 px-2 py-4 space-y-1 overflow-y-auto">
-            {sectionOrder
-              .filter(key => filteredNavigation[key])
-              .map(section => {
-                const items = filteredNavigation[section].filter(hasAccess)
-                if (items.length === 0) return null
+  return (
+    <aside
+      className={cn(
+        'fixed left-0 top-0 z-40 h-svh glass-surface border-r border-slate-200/80 dark:border-white/10 transition-[width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] flex flex-col overflow-hidden',
+        collapsed ? 'w-16' : 'w-64'
+      )}
+    >
+      <div className="flex flex-col h-full">
+        <div className={cn('flex items-center h-16 border-b border-slate-200/80 dark:border-white/10', collapsed ? 'justify-center px-2' : 'justify-between px-4')}>
+          <Link href="/dashboard" className="flex items-center gap-2 overflow-hidden">
+            <Building2 className="w-7 h-7 text-cyan-600 dark:text-cyan-400 shrink-0" />
+            {!collapsed && (
+              <span className="font-semibold text-lg text-slate-900 dark:text-white whitespace-nowrap">
+                Institute MS
+              </span>
+            )}
+          </Link>
+          {!collapsed && (
+            <button
+              onClick={onToggleCollapse}
+              className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-white/5 transition-colors lg:hidden"
+              aria-label="Collapse sidebar"
+            >
+              <ChevronLeft className="w-5 h-5 text-slate-600 dark:text-slate-400" />
+            </button>
+          )}
+        </div>
+
+        <nav className={cn('flex-1 py-4 overflow-y-auto', collapsed ? 'px-2 space-y-1' : 'px-3 space-y-2')}>
+          {sectionOrder
+            .filter(key => filteredNavigation[key])
+            .map(section => {
+              const items = filteredNavigation[section].filter(hasAccess)
+              if (items.length === 0) return null
+
+              if (collapsed) {
                 const firstItem = items[0]
                 const isActive = items.some(item => pathname === item.href || pathname.startsWith(item.href + '/'))
                 return (
@@ -204,50 +236,10 @@ export function Sidebar({ userRole, collapsed = false, onToggleCollapse }: Sideb
                     )}
                     title={sectionLabels[section]}
                   >
-                    <firstItem.icon className="w-5 h-5" />
+                    <firstItem.icon className="w-5 h-5 shrink-0" />
                   </Link>
                 )
-              })}
-          </nav>
-          <div className="p-2 border-t border-slate-200 dark:border-white/10">
-            <button
-              onClick={onToggleCollapse}
-              className="w-full flex items-center justify-center p-2 rounded-lg text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/5 transition-colors"
-              aria-label="Expand sidebar"
-            >
-              <ChevronRight className="w-5 h-5" />
-            </button>
-          </div>
-        </div>
-      </aside>
-    )
-  }
-
-  return (
-    <aside className="fixed left-0 top-0 z-40 h-svh bg-white dark:bg-[#0B1220] border-r border-slate-200 dark:border-white/10 transition-all duration-300 w-64 flex flex-col">
-      <div className="flex flex-col h-full">
-        <div className="flex items-center justify-between h-16 px-4 border-b border-slate-200 dark:border-white/10">
-          <Link href="/dashboard" className="flex items-center gap-2">
-            <Building2 className="w-7 h-7 text-cyan-600 dark:text-cyan-400" />
-            <span className="font-semibold text-lg text-slate-900 dark:text-white">
-              Institute MS
-            </span>
-          </Link>
-          <button
-            onClick={onToggleCollapse}
-            className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-white/5 transition-colors lg:hidden"
-            aria-label="Collapse sidebar"
-          >
-            <ChevronLeft className="w-5 h-5 text-slate-600 dark:text-slate-400" />
-          </button>
-        </div>
-
-        <nav className="flex-1 px-3 py-4 space-y-4 overflow-y-auto">
-          {sectionOrder
-            .filter(key => filteredNavigation[key])
-            .map(section => {
-              const items = filteredNavigation[section].filter(hasAccess)
-              if (items.length === 0) return null
+              }
 
               const hasChildren = items.some(item => item.children && item.children.length > 0)
               const isSectionActive = items.some(
@@ -265,21 +257,17 @@ export function Sidebar({ userRole, collapsed = false, onToggleCollapse }: Sideb
                         : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
                     )}
                   >
-                    <span className="flex items-center gap-2">
-                      {sectionLabels[section]}
-                    </span>
-                    {hasChildren && (
-                      <ChevronRight
-                        className={cn(
-                          'w-3.5 h-3.5 transition-transform',
-                          isSectionExpanded(section) && 'rotate-90'
-                        )}
-                      />
-                    )}
+                    <span className="flex items-center gap-2 truncate">{sectionLabels[section]}</span>
+                    <ChevronRight
+                      className={cn(
+                        'w-3.5 h-3.5 shrink-0 transition-transform duration-200',
+                        isSectionExpanded(section) && 'rotate-90'
+                      )}
+                    />
                   </button>
 
                   {hasChildren && isSectionExpanded(section) && (
-                    <div className="mt-1 ml-2 space-y-1 border-l border-slate-200 dark:border-white/10 pl-3">
+                    <div className="mt-1 ml-2 space-y-1 border-l border-slate-200/80 dark:border-white/10 pl-3 animate-glass-in">
                       {items
                         .filter(item => item.children && item.children.length > 0)
                         .flatMap(item =>
@@ -302,8 +290,8 @@ export function Sidebar({ userRole, collapsed = false, onToggleCollapse }: Sideb
                     </div>
                   )}
 
-                  {!hasChildren && (
-                    <div className="mt-1 space-y-1">
+                  {!hasChildren && isSectionExpanded(section) && (
+                    <div className="mt-1 space-y-1 animate-glass-in">
                       {items
                         .filter(item => !item.children || item.children.length === 0)
                         .map(item => (
@@ -328,13 +316,13 @@ export function Sidebar({ userRole, collapsed = false, onToggleCollapse }: Sideb
             })}
         </nav>
 
-        <div className="p-3 border-t border-slate-200 dark:border-white/10">
+        <div className="p-2 border-t border-slate-200/80 dark:border-white/10">
           <button
             onClick={onToggleCollapse}
             className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/5 transition-colors whitespace-nowrap"
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
-            <ChevronLeft className="w-5 h-5" />
-            <span>Collapse</span>
+            {collapsed ? <ChevronRight className="w-5 h-5" /> : <><ChevronLeft className="w-5 h-5" /><span>Collapse</span></>}
           </button>
         </div>
       </div>

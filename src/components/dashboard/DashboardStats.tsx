@@ -2,11 +2,8 @@
 
 import { cn } from '@/lib/utils'
 import {
-  Users,
-  GraduationCap,
   UserPlus,
   UserCheck,
-  Building2,
   BookOpen,
   Calendar,
   TrendingUp,
@@ -21,17 +18,19 @@ interface StatCardProps {
     label: string
   }
   href?: string
+  delay?: number
 }
 
-function StatCard({ title, value, icon: Icon, trend, href }: StatCardProps) {
+function StatCard({ title, value, icon: Icon, trend, href, delay = 0 }: StatCardProps) {
   return (
     <a
-      href={href}
-      className={cn(
-        'block rounded-2xl p-5 bg-white border border-slate-200 shadow-sm hover:shadow-md dark:bg-white/[0.04] dark:border-white/10 dark:shadow-none dark:hover:bg-white/[0.06] transition-all',
-        href && 'cursor-pointer'
-      )}
-    >
+    href={href}
+    style={{ animationDelay: `${delay}ms` }}
+    className={cn(
+      'block rounded-2xl p-5 glass-card glass-card-hover animate-glass-in',
+      href && 'cursor-pointer'
+    )}
+  >
       <div className="flex items-start justify-between gap-4">
         <div>
           <p className="text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">
@@ -75,46 +74,10 @@ interface DashboardStatsProps {
 export function DashboardStats({ stats, userRole }: DashboardStatsProps) {
   const statCards = [
     {
-      title: 'Total Students',
-      value: stats.totalStudents,
-      icon: Users,
-      href: '/students',
-    },
-    {
       title: 'Active Students',
       value: stats.activeStudents,
       icon: UserCheck,
       href: '/students?status=ACTIVE',
-    },
-    {
-      title: 'Graduated',
-      value: stats.graduatedStudents,
-      icon: GraduationCap,
-      href: '/students?status=GRADUATED',
-    },
-    {
-      title: 'Pending Admissions',
-      value: stats.pendingAdmissions,
-      icon: UserPlus,
-      href: '/admissions?status=PENDING',
-    },
-    {
-      title: 'Total Teachers',
-      value: stats.totalTeachers,
-      icon: GraduationCap,
-      href: '/teachers',
-    },
-    {
-      title: 'Total Staff',
-      value: stats.totalStaff,
-      icon: Users,
-      href: '/staff',
-    },
-    {
-      title: 'Departments',
-      value: stats.totalDepartments,
-      icon: Building2,
-      href: '/departments',
     },
     {
       title: 'Active Courses',
@@ -128,22 +91,21 @@ export function DashboardStats({ stats, userRole }: DashboardStatsProps) {
       icon: Calendar,
       href: '/enrolments',
     },
+    {
+      title: 'Pending Admissions',
+      value: stats.pendingAdmissions,
+      icon: UserPlus,
+      href: '/admissions?status=PENDING',
+    },
   ]
 
-  // Filter cards based on user role
-  const filteredCards = statCards.filter((_, index) => {
-    if (userRole === 'STUDENT') return index < 3
-    if (userRole === 'TEACHER') return index < 6
-    if (userRole === 'ACCOUNTANT') return [0, 1, 2, 3, 8].includes(index)
-    if (userRole === 'LIBRARIAN') return [0, 1, 2, 3].includes(index)
-    return true
-  })
+  const filteredCards = userRole === 'STUDENT' ? statCards.slice(0, 3) : statCards
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {filteredCards.map((card, index) => (
-        <StatCard key={index} {...card} />
-      ))}
+      <StatCard key={index} delay={index * 60} {...card} />
+    ))}
     </div>
   )
 }

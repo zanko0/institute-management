@@ -128,7 +128,7 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-6 min-h-svh">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between animate-glass-in">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-[#E2E8F0]">
             Welcome back, {session.user.firstName || 'User'}
@@ -142,7 +142,10 @@ export default async function DashboardPage() {
       <DashboardStats stats={stats} userRole={session.user.role || 'STUDENT'} />
 
       <div className="grid gap-6 lg:grid-cols-2 xl:grid-cols-3">
-        <div className="lg:col-span-2 xl:col-span-2">
+        <div
+          className="lg:col-span-2 xl:col-span-2 animate-glass-in"
+          style={{ animationDelay: '220ms' }}
+        >
           <ChartsSection
             userRole={session.user.role || 'STUDENT'}
             departmentData={departmentData}
@@ -152,12 +155,19 @@ export default async function DashboardPage() {
           />
         </div>
         <div className="space-y-6">
-          <QuickActions userRole={session.user.role || 'STUDENT'} />
-          <UpcomingEvents exams={upcomingExams} />
+          <div className="animate-glass-in" style={{ animationDelay: '280ms' }}>
+            <QuickActions userRole={session.user.role || 'STUDENT'} />
+          </div>
+          <div className="animate-glass-in" style={{ animationDelay: '340ms' }}>
+            <UpcomingEvents exams={upcomingExams} />
+          </div>
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div
+        className="grid gap-6 lg:grid-cols-2 animate-glass-in"
+        style={{ animationDelay: '400ms' }}
+      >
         <RecentActivity
           recentStudents={recentStudents}
           recentApplications={recentApplications}

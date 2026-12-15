@@ -7,6 +7,7 @@ import { Header } from './Header'
 import { ThemeProvider } from './ThemeProvider'
 import { Toaster } from 'sonner'
 import { cn } from '@/lib/utils'
+import { usePathname } from 'next/navigation'
 
 interface DashboardLayoutProps {
   children: React.ReactNode
@@ -16,7 +17,7 @@ interface DashboardLayoutProps {
 export function DashboardLayout({ children, userRole }: DashboardLayoutProps) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
-
+const pathname = usePathname()
   useEffect(() => {
     const savedCollapsed = localStorage.getItem('sidebarCollapsed')
     if (savedCollapsed !== null) {
@@ -41,7 +42,7 @@ export function DashboardLayout({ children, userRole }: DashboardLayoutProps) {
   }
 
   return (
-      <div className="min-h-svh bg-slate-50 text-slate-900 dark:bg-[#070D19] dark:text-slate-100">
+      <div className="min-h-svh bg-slate-50 bg-[radial-gradient(ellipse_at_top_right,_rgba(14,165,233,0.12),_transparent_50%),radial-gradient(ellipse_at_bottom_left,_rgba(99,102,241,0.08),_transparent_50%)] text-slate-900 dark:bg-[#070D19] dark:bg-[radial-gradient(ellipse_at_top_right,_rgba(34,211,238,0.12),_transparent_50%),radial-gradient(ellipse_at_bottom_left,_rgba(59,130,246,0.08),_transparent_50%)] dark:text-slate-100">
         <Sidebar
           userRole={userRole}
           collapsed={sidebarCollapsed}
@@ -55,7 +56,7 @@ export function DashboardLayout({ children, userRole }: DashboardLayoutProps) {
 
         <div
           className={cn(
-            'transition-all duration-300 min-h-screen pt-16',
+            'transition-[padding] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] min-h-svh pt-16',
             sidebarCollapsed ? 'lg:pl-16' : 'lg:pl-64'
           )}
         >
@@ -68,7 +69,9 @@ export function DashboardLayout({ children, userRole }: DashboardLayoutProps) {
           )}
 
           <main className="p-4 lg:p-6 lg:pb-16">
-            {children}
+            <div key={pathname}>
+              {children}
+            </div>
           </main>
         </div>
         <Toaster position="top-right" richColors />
