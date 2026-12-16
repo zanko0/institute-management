@@ -23,12 +23,12 @@ export default function ExaminationsPage() {
   const fetchExaminations = async () => {
     try {
       const res = await fetch('/api/examinations')
-      if (res.ok) {
-        const data = await res.json()
-        setExaminations(data.examinations || [])
-      }
+      if (!res.ok) throw new Error('Failed to load examinations')
+      const data = await res.json()
+      setExaminations(Array.isArray(data.examinations) ? data.examinations : [])
     } catch (error) {
       console.error('Failed to fetch examinations:', error)
+      toast.error('Failed to load examinations')
     } finally {
       setIsLoading(false)
     }
@@ -45,19 +45,19 @@ export default function ExaminationsPage() {
 
       if (coursesRes.ok) {
         const data = await coursesRes.json()
-        setCourses(data.courses || [])
+        setCourses(Array.isArray(data.courses) ? data.courses : [])
       }
       if (academicYearsRes.ok) {
         const data = await academicYearsRes.json()
-        setAcademicYears(data.academicYears || [])
+        setAcademicYears(Array.isArray(data.academicYears) ? data.academicYears : [])
       }
       if (semestersRes.ok) {
         const data = await semestersRes.json()
-        setSemesters(data.semesters || [])
+        setSemesters(Array.isArray(data.semesters) ? data.semesters : [])
       }
       if (teachersRes.ok) {
         const data = await teachersRes.json()
-        setTeachers(data.teachers || [])
+        setTeachers(Array.isArray(data.teachers) ? data.teachers : [])
       }
     } catch (error) {
       console.error('Failed to fetch options:', error)
@@ -83,7 +83,7 @@ export default function ExaminationsPage() {
       })
 
       if (!res.ok) {
-        const data = await res.json()
+        const data = await res.json().catch(() => ({}))
         throw new Error(data.error || 'Failed to delete examination')
       }
 
@@ -94,31 +94,28 @@ export default function ExaminationsPage() {
     }
   }
 
-  const handleEditExamination = (examination: Examination) => {
-    setEditingExamination(examination)
-  }
-
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Examinations</h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-1">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Examinations</h1>
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
             Manage exams and assessments
           </p>
         </div>
         <button
           onClick={() => setShowCreateForm(true)}
-          className="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700"
+          className="px-4 py-2 text-sm font-medium text-white bg-cyan-600 hover:bg-cyan-700 border border-cyan-500/40 rounded-lg transition-colors"
         >
           New Examination
         </button>
       </div>
 
       {isLoading ? (
-        <div className="card p-8 text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600 mx-auto"></div>
-          <p className="mt-2 text-gray-500 dark:text-gray-400">Loading examinations...</p>
+        <div className="glass-card p-6 space-y-3">
+          {[...Array(5)].map((_, i) => (
+            <div key={i} className="h-10 rounded-lg bg-slate-200/70 dark:bg-white/10 animate-pulse" />
+          ))}
         </div>
       ) : (
         <ExaminationsTable
@@ -127,7 +124,7 @@ export default function ExaminationsPage() {
           academicYears={academicYears}
           semesters={semesters}
           teachers={teachers}
-          onEdit={handleEditExamination}
+          onEdit={setEditingExamination}
           onDelete={handleExaminationDeleted}
         />
       )}

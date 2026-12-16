@@ -1,10 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
-import { cn } from '@/lib/utils'
 import { X, Loader2 } from 'lucide-react'
-import { prisma } from '@/lib/prisma' // This won't work in client components, we'll use server actions
 
 interface DepartmentFormProps {
   mode: 'create' | 'edit'
@@ -21,7 +18,6 @@ interface DepartmentFormProps {
 }
 
 export function DepartmentForm({ mode, department, onClose, onSuccess }: DepartmentFormProps) {
-  const router = useRouter()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [teachers, setTeachers] = useState<Array<{ id: string; user: { firstName: string; lastName: string } }>>([])
@@ -37,20 +33,21 @@ export function DepartmentForm({ mode, department, onClose, onSuccess }: Departm
   useEffect(() => {
     if (mode === 'edit' && department) {
       setFormData({
-        code: department.code,
-        name: department.name,
+        code: department.code || '',
+        name: department.name || '',
         description: department.description || '',
-        isActive: department.isActive,
+        isActive: department.isActive ?? true,
         headId: department.headId || '',
       })
     }
   }, [mode, department])
 
   useEffect(() => {
-    // Fetch teachers for head selection
     fetch('/api/teachers/list')
-      .then(res => res.json())
-      .then(data => setTeachers(data))
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data) setTeachers(Array.isArray(data) ? data : (data.teachers ?? []))
+      })
       .catch(() => {})
   }, [])
 
@@ -84,19 +81,21 @@ export function DepartmentForm({ mode, department, onClose, onSuccess }: Departm
   }
 
   const handleChange = (field: string, value: string | boolean) => {
-    setFormData(prev => ({ ...prev, [field]: value }))
+    setFormData((prev) => ({ ...prev, [field]: value }))
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+      <div className="glass-surface rounded-2xl shadow-2xl border border-slate-200/80 dark:border-white/10 max-w-lg w-full max-h-[90vh] overflow-y-auto animate-glass-in">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200/70 dark:border-white/10">
+          <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
             {mode === 'create' ? 'New Department' : 'Edit Department'}
           </h3>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors"
+            aria-label="Close modal"
           >
             <X className="w-5 h-5" />
           </button>
@@ -104,38 +103,39 @@ export function DepartmentForm({ mode, department, onClose, onSuccess }: Departm
 
         <form onSubmit={handleSubmit} className="p-6 space-y-5">
           {error && (
-            <div className="p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-300 text-sm">
+            <div className="p-3 bg-rose-500/10 border border-rose-500/20 rounded-xl text-rose-700 dark:text-rose-300 text-sm">
               {error}
             </div>
           )}
 
-          <div>
-            <label htmlFor="code" className="label">Code *</label>
-            <input
-              id="code"
-              type="text"
-              value={formData.code}
-              onChange={(e) => handleChange('code', e.target.value.toUpperCase())}
-              className="input"
-              placeholder="CS"
-              required
-              maxLength={10}
-              disabled={mode === 'edit'}
-            />
-            <p className="helper-text">Unique department code (e.g., CS, BUS, ENG)</p>
-          </div>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div>
+              <label htmlFor="code" className="label">Code *</label>
+              <input
+                id="code"
+                type="text"
+                value={formData.code}
+                onChange={(e) => handleChange('code', e.target.value.toUpperCase())}
+                className="input font-mono uppercase"
+                placeholder="CS"
+                required
+                maxLength={10}
+                disabled={mode === 'edit'}
+              />
+            </div>
 
-          <div>
-            <label htmlFor="name" className="label">Name *</label>
-            <input
-              id="name"
-              type="text"
-              value={formData.name}
-              onChange={(e) => handleChange('name', e.target.value)}
-              className="input"
-              placeholder="Computer Science"
-              required
-            />
+            <div className="sm:col-span-2">
+              <label htmlFor="name" className="label">Name *</label>
+              <input
+                id="name"
+                type="text"
+                value={formData.name}
+                onChange={(e) => handleChange('name', e.target.value)}
+                className="input"
+                placeholder="Computer Science"
+                required
+              />
+            </div>
           </div>
 
           <div>
@@ -144,7 +144,7 @@ export function DepartmentForm({ mode, department, onClose, onSuccess }: Departm
               id="description"
               value={formData.description}
               onChange={(e) => handleChange('description', e.target.value)}
-              className="input min-h-[100px] resize-y"
+              className="input min-h-[96px] resize-y"
               placeholder="Department description..."
               rows={3}
             />
@@ -159,7 +159,7 @@ export function DepartmentForm({ mode, department, onClose, onSuccess }: Departm
               className="input"
             >
               <option value="">Select a department head</option>
-              {teachers.map(teacher => (
+              {(Array.isArray(teachers) ? teachers : []).map((teacher) => (
                 <option key={teacher.id} value={teacher.id}>
                   {teacher.user.firstName} {teacher.user.lastName}
                 </option>
@@ -173,25 +173,25 @@ export function DepartmentForm({ mode, department, onClose, onSuccess }: Departm
               type="checkbox"
               checked={formData.isActive}
               onChange={(e) => handleChange('isActive', e.target.checked)}
-              className="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
+              className="w-4 h-4 accent-sky-600 rounded cursor-pointer"
             />
-            <label htmlFor="isActive" className="text-sm font-medium text-gray-700 dark:text-gray-300 cursor-pointer">
+            <label htmlFor="isActive" className="text-sm font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
               Active
             </label>
           </div>
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">
+          <div className="flex justify-end gap-3 pt-4 border-t border-slate-200/70 dark:border-white/10">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600"
+              className="px-4 py-2 text-sm font-medium whitespace-nowrap text-slate-700 dark:text-slate-200 bg-slate-100/80 dark:bg-white/10 border border-slate-300 dark:border-white/15 rounded-xl hover:bg-slate-200/80 dark:hover:bg-white/15 transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              className="px-4 py-2 text-sm font-medium whitespace-nowrap text-white bg-sky-600 border border-sky-700 dark:border-sky-500/50 rounded-xl hover:bg-sky-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 transition-colors"
             >
               {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
               {mode === 'create' ? 'Create' : 'Update'}

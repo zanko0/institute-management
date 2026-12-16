@@ -31,6 +31,7 @@ export default async function DashboardPage() {
     yearEnrolments,
     attendanceCounts,
     publishedResults,
+    currentSemester,
   ] = await Promise.all([
     prisma.student.count(),
     prisma.student.count({ where: { status: 'ACTIVE' } }),
@@ -82,7 +83,10 @@ export default async function DashboardPage() {
     }),
     prisma.department.findMany({
       where: { isActive: true },
-      select: { name: true, _count: { select: { students: true } } },
+      select: {
+        name: true,
+        _count: { select: { students: { where: { status: 'ACTIVE' } } } },
+      },
     }),
     prisma.enrolment.findMany({
       where: { createdAt: { gte: new Date(new Date().getFullYear(), 0, 1) } },
@@ -95,6 +99,10 @@ export default async function DashboardPage() {
     prisma.result.findMany({
       where: { status: 'PUBLISHED' },
       select: { grade: true },
+    }),
+    prisma.semester.findFirst({
+      where: { isCurrent: true },
+      select: { name: true, academicYear: { select: { name: true } } },
     }),
   ])
 
@@ -128,13 +136,15 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-6 min-h-svh">
-      <div className="flex items-center justify-between animate-glass-in">
+      <div className="flex flex-wrap items-center justify-between gap-2 animate-glass-in">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-[#E2E8F0]">
-            Welcome back, {session.user.firstName || 'User'}
+            Institute Overview
           </h1>
-          <p className="text-slate-600 dark:text-slate-400 mt-1">
-            Here&apos;s an overview of your institute&apos;s current status.
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+            {currentSemester
+              ? `${currentSemester.academicYear.name} · ${currentSemester.name}`
+              : 'Current academic term'}
           </p>
         </div>
       </div>

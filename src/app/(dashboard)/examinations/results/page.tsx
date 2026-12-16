@@ -1,5 +1,6 @@
 import { auth } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
+import { Award } from 'lucide-react'
 
 export default async function ExamResultsPage() {
   const session = await auth()
@@ -29,87 +30,114 @@ export default async function ExamResultsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Exam Results</h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-1">
-            View and manage exam results
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Exam Results</h1>
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+            Latest graded examination results
           </p>
         </div>
+        <span className="text-sm font-medium text-slate-600 dark:text-slate-400 tabular-nums">
+          {results.length} {results.length === 1 ? 'result' : 'results'}
+        </span>
       </div>
 
-      <div className="card">
-        <div className="card-header">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">All Results</h2>
+      <div className="glass-card overflow-hidden">
+        <div className="px-6 py-4 border-b border-slate-200/70 dark:border-white/10">
+          <h2 className="text-base font-semibold text-slate-900 dark:text-white">All Results</h2>
         </div>
-        <div className="card-body p-0">
-          {results.length === 0 ? (
-            <div className="py-12 text-center">
-              <p className="text-gray-500 dark:text-gray-400">No results yet</p>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Student</th>
-                    <th>Exam</th>
-                    <th>Course</th>
-                    <th>Marks Obtained</th>
-                    <th>Max Marks</th>
-                    <th>Percentage</th>
-                    <th>Grade</th>
-                    <th>Status</th>
-                    <th>Graded At</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {results.map((result) => (
-                    <tr key={result.id}>
-                      <td>
-                        <p className="font-medium">
-                          {result.student?.user
-                            ? `${result.student.user.firstName} ${result.student.user.lastName}`
-                            : '—'}
+
+        {results.length === 0 ? (
+          <div className="py-14 px-6 text-center">
+            <Award className="w-10 h-10 mx-auto text-slate-400 dark:text-slate-500 mb-3" />
+            <p className="text-sm font-medium text-slate-900 dark:text-white">No results yet</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              Graded examination results will appear here.
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="table w-full">
+              <thead>
+                <tr>
+                  <th>Student</th>
+                  <th>Exam</th>
+                  <th>Course</th>
+                  <th className="text-right">Marks Obtained</th>
+                  <th className="text-right">Max Marks</th>
+                  <th className="text-right">Percentage</th>
+                  <th>Grade</th>
+                  <th>Status</th>
+                  <th>Graded At</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200/60 dark:divide-white/10">
+                {results.map((result) => (
+                  <tr
+                    key={result.id}
+                    className="hover:bg-slate-50/70 dark:hover:bg-white/5 transition-colors"
+                  >
+                    <td>
+                      <p className="text-sm font-medium text-slate-900 dark:text-white">
+                        {result.student?.user
+                          ? `${result.student.user.firstName} ${result.student.user.lastName}`
+                          : '—'}
+                      </p>
+                      {result.student?.studentId && (
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                          {result.student.studentId}
                         </p>
-                        <p className="text-sm text-gray-500">{result.student?.studentId}</p>
-                      </td>
-                      <td className="font-medium">{result.examination?.name}</td>
-                      <td>
-                        <p>{result.examination?.course?.name}</p>
-                        <p className="text-sm text-gray-500">{result.examination?.course?.code}</p>
-                      </td>
-                      <td className="font-medium">{result.obtainedMarks}</td>
-                      <td className="text-sm text-gray-500">{result.examination?.maxMarks}</td>
-                      <td className="font-medium text-primary-600 dark:text-primary-400">
-                        {result.percentage.toFixed(1)}%
-                      </td>
-                      <td>
-                        {result.grade && (
-                          <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-200">
-                            {result.grade}
-                          </span>
-                        )}
-                      </td>
-                      <td>
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-                            result.status === 'PUBLISHED'
-                              ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400'
-                              : 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400'
-                          }`}
-                        >
-                          {result.status}
+                      )}
+                    </td>
+                    <td className="text-sm font-medium text-slate-900 dark:text-white">
+                      {result.examination?.name || '—'}
+                    </td>
+                    <td>
+                      <p className="text-sm text-slate-700 dark:text-slate-300">
+                        {result.examination?.course?.name || '—'}
+                      </p>
+                      {result.examination?.course?.code && (
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                          {result.examination.course.code}
+                        </p>
+                      )}
+                    </td>
+                    <td className="text-sm font-medium text-right tabular-nums text-slate-900 dark:text-white">
+                      {result.obtainedMarks ?? '—'}
+                    </td>
+                    <td className="text-sm text-right tabular-nums text-slate-500 dark:text-slate-400">
+                      {result.examination?.maxMarks ?? '—'}
+                    </td>
+                    <td className="text-sm font-medium text-right tabular-nums text-cyan-700 dark:text-cyan-400">
+                      {result.percentage != null ? `${result.percentage.toFixed(1)}%` : '—'}
+                    </td>
+                    <td>
+                      {result.grade ? (
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border border-slate-200 bg-slate-100 text-slate-700 dark:border-white/15 dark:bg-white/10 dark:text-slate-200">
+                          {result.grade}
                         </span>
-                      </td>
-                      <td className="text-sm text-gray-500">
-                        {result.gradedAt ? new Date(result.gradedAt).toLocaleDateString() : '—'}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
+                      ) : (
+                        <span className="text-sm text-slate-400">—</span>
+                      )}
+                    </td>
+                    <td>
+                      <span
+                        className={
+                          result.status === 'PUBLISHED'
+                            ? 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300'
+                            : 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300'
+                        }
+                      >
+                        {result.status}
+                      </span>
+                    </td>
+                    <td className="text-sm tabular-nums text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                      {result.gradedAt ? new Date(result.gradedAt).toLocaleDateString() : '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   )

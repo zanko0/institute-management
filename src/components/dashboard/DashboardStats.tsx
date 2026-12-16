@@ -1,58 +1,49 @@
 'use client'
 
+import Link from 'next/link'
 import { cn } from '@/lib/utils'
 import {
   UserPlus,
   UserCheck,
   BookOpen,
   Calendar,
-  TrendingUp,
 } from 'lucide-react'
 
 interface StatCardProps {
   title: string
   value: number | string
+  subtitle: string
   icon: React.ComponentType<{ className?: string }>
-  trend?: {
-    value: number
-    label: string
-  }
-  href?: string
+  href: string
   delay?: number
 }
 
-function StatCard({ title, value, icon: Icon, trend, href, delay = 0 }: StatCardProps) {
+function StatCard({ title, value, subtitle, icon: Icon, href, delay = 0 }: StatCardProps) {
   return (
-    <a
-    href={href}
-    style={{ animationDelay: `${delay}ms` }}
-    className={cn(
-      'block rounded-2xl p-5 glass-card glass-card-hover animate-glass-in',
-      href && 'cursor-pointer'
-    )}
-  >
+    <Link
+      href={href}
+      style={{ animationDelay: `${delay}ms` }}
+      className={cn(
+        'block rounded-2xl p-5 glass-card glass-card-hover animate-glass-in'
+      )}
+    >
       <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">
+        <div className="min-w-0">
+          <p className="text-sm font-medium text-slate-600 dark:text-slate-400">
             {title}
           </p>
-          <p className="text-3xl font-bold tabular-nums text-slate-900 dark:text-white">
+          <p className="mt-1.5 text-3xl font-bold tabular-nums text-slate-900 dark:text-white">
             {value}
           </p>
-          {trend && (
-            <div className="flex items-center gap-1 mt-2">
-              <TrendingUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              <span className="text-sm text-emerald-600 dark:text-emerald-400 font-medium tabular-nums">
-                {trend.value > 0 ? '+' : ''}{trend.value}% {trend.label}
-              </span>
-            </div>
-          )}
+          <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400 truncate">
+            {subtitle}
+          </p>
         </div>
-        <div className="p-3 rounded-xl bg-slate-100 text-slate-700 dark:bg-[#1F2838] dark:text-cyan-400">
-          <Icon className="w-6 h-6" />
+        <div className="p-2.5 rounded-xl bg-slate-100/80 text-slate-600 dark:bg-white/5 dark:text-cyan-400 shrink-0">
+          <Icon className="w-5 h-5" />
         </div>
       </div>
-    </a>
+    </Link>
   )
 }
 
@@ -72,28 +63,32 @@ interface DashboardStatsProps {
 }
 
 export function DashboardStats({ stats, userRole }: DashboardStatsProps) {
-  const statCards = [
+  const statCards: Omit<StatCardProps, 'delay'>[] = [
     {
       title: 'Active Students',
       value: stats.activeStudents,
+      subtitle: `of ${stats.totalStudents} total`,
       icon: UserCheck,
       href: '/students?status=ACTIVE',
     },
     {
       title: 'Active Courses',
       value: stats.totalCourses,
+      subtitle: `across ${stats.totalDepartments} ${stats.totalDepartments === 1 ? 'department' : 'departments'}`,
       icon: BookOpen,
       href: '/courses',
     },
     {
       title: 'Active Enrolments',
       value: stats.activeEnrolments,
+      subtitle: 'current enrolments',
       icon: Calendar,
       href: '/enrolments',
     },
     {
       title: 'Pending Admissions',
       value: stats.pendingAdmissions,
+      subtitle: stats.pendingAdmissions === 0 ? 'all caught up' : 'awaiting review',
       icon: UserPlus,
       href: '/admissions?status=PENDING',
     },
@@ -104,8 +99,8 @@ export function DashboardStats({ stats, userRole }: DashboardStatsProps) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {filteredCards.map((card, index) => (
-      <StatCard key={index} delay={index * 60} {...card} />
-    ))}
+        <StatCard key={card.title} delay={index * 60} {...card} />
+      ))}
     </div>
   )
 }

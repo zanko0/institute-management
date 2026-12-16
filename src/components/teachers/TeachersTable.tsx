@@ -6,15 +6,11 @@ import {
   Search,
   Edit,
   Trash2,
-  User,
   GraduationCap,
-  BookOpen,
   Eye,
   X,
   CheckCircle,
 } from 'lucide-react'
-import { toast } from 'sonner'
-import { TeacherForm } from './TeacherForm'
 
 export interface Teacher {
   id: string
@@ -48,45 +44,51 @@ export interface TeachersTableProps {
   onDelete?: (teacher: Teacher) => void
 }
 
+const statusColors: Record<string, string> = {
+  ACTIVE: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400',
+  INACTIVE: 'bg-slate-500/15 text-slate-700 dark:text-slate-300',
+  ON_LEAVE: 'bg-amber-500/15 text-amber-700 dark:text-amber-400',
+  TERMINATED: 'bg-rose-500/15 text-rose-700 dark:text-rose-400',
+}
+
 export function TeachersTable({ teachers, onEdit, onDelete }: TeachersTableProps) {
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<string>('ALL')
   const [viewingTeacher, setViewingTeacher] = useState<Teacher | null>(null)
   const [deletingTeacher, setDeletingTeacher] = useState<Teacher | null>(null)
 
-  const filteredTeachers = teachers.filter(teacher => {
+  const filteredTeachers = teachers.filter((teacher) => {
+    const q = searchQuery.toLowerCase()
     const matchesSearch =
-      teacher.teacherId.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      teacher.employeeId.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      teacher.user.firstName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      teacher.user.lastName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      teacher.user.email.toLowerCase().includes(searchQuery.toLowerCase())
+      teacher.teacherId.toLowerCase().includes(q) ||
+      teacher.employeeId.toLowerCase().includes(q) ||
+      teacher.user.firstName.toLowerCase().includes(q) ||
+      teacher.user.lastName.toLowerCase().includes(q) ||
+      teacher.user.email.toLowerCase().includes(q)
 
     const matchesStatus = statusFilter === 'ALL' || teacher.employmentStatus === statusFilter
-
     return matchesSearch && matchesStatus
   })
 
-  const statusColors: Record<string, string> = {
-    ACTIVE: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400',
-    INACTIVE: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300',
-    ON_LEAVE: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400',
-    TERMINATED: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400',
-  }
-
   return (
-    <div className="card">
-      <div className="card-header flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-white">All Teachers</h2>
+    <div className="glass-card rounded-2xl overflow-hidden animate-glass-in">
+      <div className="px-6 py-5 border-b border-slate-200/70 dark:border-white/10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="flex items-center gap-2.5">
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-white">All Teachers</h2>
+          <span className="px-2 py-0.5 rounded-full text-xs font-medium tabular-nums bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300">
+            {filteredTeachers.length}
+          </span>
+        </div>
+
         <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
-          <div className="relative max-w-xs w-full sm:w-64">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+          <div className="relative w-full sm:w-64">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <input
               type="search"
               placeholder="Search teachers..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg text-sm text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500"
+              className="input pl-9"
             />
           </div>
           <select
@@ -103,137 +105,149 @@ export function TeachersTable({ teachers, onEdit, onDelete }: TeachersTableProps
         </div>
       </div>
 
-      <div className="card-body p-0">
-        {filteredTeachers.length === 0 ? (
-          <div className="py-12 text-center">
-            <GraduationCap className="w-12 h-12 text-gray-300 dark:text-gray-600 mx-auto mb-3" />
-            <p className="text-gray-500 dark:text-gray-400">
-              {searchQuery || statusFilter !== 'ALL' ? 'No teachers found' : 'No teachers yet'}
-            </p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th className="w-16">Avatar</th>
-                  <th>Teacher ID</th>
-                  <th>Employee ID</th>
-                  <th>Name</th>
-                  <th>Email</th>
-                  <th className="hidden md:table-cell">Department</th>
-                  <th className="hidden lg:table-cell">Specialization</th>
-                  <th className="hidden md:table-cell">Status</th>
-                  <th className="hidden lg:table-cell">Courses</th>
-                  <th className="w-48">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredTeachers.map((teacher) => (
-                  <tr key={teacher.id}>
-                    <td>
-                      <div className="w-10 h-10 rounded-full bg-primary-100 dark:bg-primary-900 flex items-center justify-center">
-                        <span className="text-sm font-medium text-primary-700 dark:text-primary-300">
-                          {getInitials(teacher.user.firstName, teacher.user.lastName)}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="font-mono text-sm font-medium text-gray-900 dark:text-white">
-                      {teacher.teacherId}
-                    </td>
-                    <td className="font-mono text-sm text-gray-600 dark:text-gray-400">
-                      {teacher.employeeId}
-                    </td>
-                    <td>
-                      <p className="font-medium text-gray-900 dark:text-white">
-                        {teacher.user.firstName} {teacher.user.lastName}
-                      </p>
-                    </td>
-                    <td className="hidden md:table-cell">
-                      <p className="text-sm text-gray-600 dark:text-gray-400 truncate max-w-xs">
-                        {teacher.user.email}
-                      </p>
-                    </td>
-                    <td className="hidden md:table-cell">
-                      <span className="text-sm text-gray-600 dark:text-gray-400">
-                        {teacher.department.name} ({teacher.department.code})
+      {filteredTeachers.length === 0 ? (
+        <div className="py-14 px-6 text-center">
+          <GraduationCap className="w-11 h-11 text-slate-300 dark:text-slate-600 mx-auto mb-3" />
+          <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
+            {searchQuery || statusFilter !== 'ALL' ? 'No matching teachers' : 'No teachers yet'}
+          </p>
+          {(searchQuery || statusFilter !== 'ALL') && (
+            <button
+              onClick={() => {
+                setSearchQuery('')
+                setStatusFilter('ALL')
+              }}
+              className="mt-3 text-xs font-medium text-sky-600 dark:text-sky-400 hover:underline"
+            >
+              Clear filters
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-slate-200/70 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.03] text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <th className="py-3.5 pl-6 pr-3 w-14">Avatar</th>
+                <th className="py-3.5 px-3">Teacher ID</th>
+                <th className="py-3.5 px-3">Employee ID</th>
+                <th className="py-3.5 px-3">Name</th>
+                <th className="py-3.5 px-3 hidden md:table-cell">Email</th>
+                <th className="py-3.5 px-3 hidden md:table-cell">Department</th>
+                <th className="py-3.5 px-3 hidden lg:table-cell">Specialization</th>
+                <th className="py-3.5 px-3 hidden md:table-cell">Status</th>
+                <th className="py-3.5 px-3 hidden lg:table-cell text-right">Courses</th>
+                <th className="py-3.5 pl-3 pr-6 w-32 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200/70 dark:divide-white/10">
+              {filteredTeachers.map((teacher) => (
+                <tr
+                  key={teacher.id}
+                  className="hover:bg-slate-50/80 dark:hover:bg-white/[0.03] transition-colors"
+                >
+                  <td className="py-3.5 pl-6 pr-3">
+                    <div className="w-9 h-9 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 flex items-center justify-center shrink-0">
+                      <span className="text-xs font-semibold">
+                        {getInitials(teacher.user.firstName, teacher.user.lastName)}
                       </span>
-                    </td>
-                    <td className="hidden lg:table-cell">
-                      <span className="text-sm text-gray-600 dark:text-gray-400 truncate max-w-xs">
-                        {teacher.specialization || '—'}
-                      </span>
-                    </td>
-                    <td className="hidden md:table-cell">
-                      <span
-                        className={cn('px-2 py-0.5 rounded-full text-xs font-medium', statusColors[teacher.employmentStatus])}
+                    </div>
+                  </td>
+                  <td className="py-3.5 px-3 font-mono text-sm font-medium tabular-nums text-slate-900 dark:text-white whitespace-nowrap">
+                    {teacher.teacherId}
+                  </td>
+                  <td className="py-3.5 px-3 font-mono text-sm tabular-nums text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                    {teacher.employeeId}
+                  </td>
+                  <td className="py-3.5 px-3">
+                    <p className="text-sm font-medium text-slate-900 dark:text-white whitespace-nowrap">
+                      {teacher.user.firstName} {teacher.user.lastName}
+                    </p>
+                  </td>
+                  <td className="py-3.5 px-3 hidden md:table-cell">
+                    <p className="text-sm text-slate-600 dark:text-slate-400 truncate max-w-[220px]">
+                      {teacher.user.email}
+                    </p>
+                  </td>
+                  <td className="py-3.5 px-3 hidden md:table-cell">
+                    <span className="text-sm text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                      {teacher.department.name} ({teacher.department.code})
+                    </span>
+                  </td>
+                  <td className="py-3.5 px-3 hidden lg:table-cell">
+                    <span className="text-sm text-slate-600 dark:text-slate-400 truncate block max-w-[180px]">
+                      {teacher.specialization || '—'}
+                    </span>
+                  </td>
+                  <td className="py-3.5 px-3 hidden md:table-cell">
+                    <span
+                      className={cn(
+                        'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium whitespace-nowrap',
+                        statusColors[teacher.employmentStatus] ?? statusColors.INACTIVE
+                      )}
+                    >
+                      {teacher.employmentStatus.replace('_', ' ')}
+                    </span>
+                  </td>
+                  <td className="py-3.5 px-3 hidden lg:table-cell text-right">
+                    <span className="text-sm tabular-nums text-slate-600 dark:text-slate-400">
+                      {teacher._count?.courses ?? 0}
+                    </span>
+                  </td>
+                  <td className="py-3.5 pl-3 pr-6">
+                    <div className="flex items-center justify-end gap-1">
+                      <button
+                        onClick={() => setViewingTeacher(teacher)}
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors"
+                        aria-label="View teacher"
                       >
-                        {teacher.employmentStatus}
-                      </span>
-                    </td>
-                    <td className="hidden lg:table-cell">
-                      <span className="text-sm text-gray-600 dark:text-gray-400">
-                        {teacher._count.courses}
-                      </span>
-                    </td>
-                    <td>
-                      <div className="flex items-center gap-1">
-                        <button
-                          onClick={() => setViewingTeacher(teacher)}
-                          className="p-1.5 rounded-lg text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-                          aria-label="View teacher"
-                        >
-                          <Eye className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => onEdit(teacher)}
-                          className="p-1.5 rounded-lg text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-                          aria-label="Edit teacher"
-                        >
-                          <Edit className="w-4 h-4" />
-                        </button>
-                        {onDelete && (
-                          <>
-                            {deletingTeacher?.id === teacher.id ? (
-                              <div className="flex items-center gap-1">
-                                <button
-                                  onClick={() => {
-                                    onDelete(teacher)
-                                    setDeletingTeacher(null)
-                                  }}
-                                  className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
-                                  aria-label="Confirm delete"
-                                >
-                                  <CheckCircle className="w-4 h-4" />
-                                </button>
-                                <button
-                                  onClick={() => setDeletingTeacher(null)}
-                                  className="p-1.5 rounded-lg text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-                                  aria-label="Cancel delete"
-                                >
-                                  <X className="w-4 h-4" />
-                                </button>
-                              </div>
-                            ) : (
-                              <button
-                                onClick={() => setDeletingTeacher(teacher)}
-                                className="p-1.5 rounded-lg text-gray-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
-                                aria-label="Delete teacher"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
-                            )}
-                          </>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+                        <Eye className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => onEdit(teacher)}
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors"
+                        aria-label="Edit teacher"
+                      >
+                        <Edit className="w-4 h-4" />
+                      </button>
+                      {onDelete &&
+                        (deletingTeacher?.id === teacher.id ? (
+                          <div className="flex items-center gap-1">
+                            <button
+                              onClick={() => {
+                                onDelete(teacher)
+                                setDeletingTeacher(null)
+                              }}
+                              className="p-1.5 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition-colors"
+                              aria-label="Confirm delete"
+                            >
+                              <CheckCircle className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={() => setDeletingTeacher(null)}
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors"
+                              aria-label="Cancel delete"
+                            >
+                              <X className="w-4 h-4" />
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            onClick={() => setDeletingTeacher(teacher)}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+                            aria-label="Delete teacher"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        ))}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       {viewingTeacher && (
         <TeacherProfileModal
@@ -253,15 +267,16 @@ function TeacherProfileModal({
   onClose: () => void
 }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+      <div className="glass-surface rounded-2xl shadow-2xl border border-slate-200/80 dark:border-white/10 max-w-2xl w-full max-h-[90vh] overflow-y-auto animate-glass-in">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200/70 dark:border-white/10">
+          <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
             {teacher.user.firstName} {teacher.user.lastName}
           </h3>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors"
+            aria-label="Close modal"
           >
             <X className="w-5 h-5" />
           </button>
@@ -269,71 +284,83 @@ function TeacherProfileModal({
 
         <div className="p-6 space-y-6">
           <div className="flex items-center gap-4">
-            <div className="w-20 h-20 rounded-full bg-primary-100 dark:bg-primary-900 flex items-center justify-center">
-              <span className="text-2xl font-bold text-primary-700 dark:text-primary-300">
-                {teacher.user.firstName.charAt(0)}{teacher.user.lastName.charAt(0)}
+            <div className="w-16 h-16 rounded-2xl bg-sky-500/15 text-sky-700 dark:text-sky-300 flex items-center justify-center shrink-0">
+              <span className="text-xl font-bold">
+                {getInitials(teacher.user.firstName, teacher.user.lastName)}
               </span>
             </div>
             <div>
-              <p className="text-xl font-bold text-gray-900 dark:text-white">
+              <p className="text-xl font-bold text-slate-900 dark:text-white">
                 {teacher.user.firstName} {teacher.user.lastName}
               </p>
-              <p className="text-gray-500 dark:text-gray-400">{teacher.teacherId}</p>
+              <p className="text-sm font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                {teacher.teacherId}
+              </p>
               <span
-                className={cn('px-2 py-0.5 rounded-full text-xs font-medium mt-1 inline-block', {
-                  'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400': teacher.employmentStatus === 'ACTIVE',
-                  'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300': teacher.employmentStatus === 'INACTIVE',
-                  'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400': teacher.employmentStatus === 'ON_LEAVE',
-                  'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400': teacher.employmentStatus === 'TERMINATED',
-                })}
+                className={cn(
+                  'px-2.5 py-0.5 rounded-full text-xs font-medium mt-1.5 inline-block',
+                  statusColors[teacher.employmentStatus] ?? statusColors.INACTIVE
+                )}
               >
-                {teacher.employmentStatus}
+                {teacher.employmentStatus.replace('_', ' ')}
               </span>
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 border-t border-gray-200 dark:border-gray-700 pt-6">
+          <div className="grid gap-4 sm:grid-cols-2 border-t border-slate-200/70 dark:border-white/10 pt-6">
             <div>
-              <p className="text-sm text-gray-500 dark:text-gray-400">Email</p>
-              <p className="font-medium text-gray-900 dark:text-white">{teacher.user.email}</p>
+              <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Email</p>
+              <p className="mt-0.5 text-sm font-medium text-slate-900 dark:text-white">{teacher.user.email}</p>
             </div>
             <div>
-              <p className="text-sm text-gray-500 dark:text-gray-400">Phone</p>
-              <p className="font-medium text-gray-900 dark:text-white">{teacher.user.phone || 'Not provided'}</p>
+              <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Phone</p>
+              <p className="mt-0.5 text-sm font-medium tabular-nums text-slate-900 dark:text-white">
+                {teacher.user.phone || 'Not provided'}
+              </p>
             </div>
             <div>
-              <p className="text-sm text-gray-500 dark:text-gray-400">Employee ID</p>
-              <p className="font-medium text-gray-900 dark:text-white">{teacher.employeeId}</p>
+              <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Employee ID</p>
+              <p className="mt-0.5 text-sm font-mono font-medium tabular-nums text-slate-900 dark:text-white">
+                {teacher.employeeId}
+              </p>
             </div>
             <div>
-              <p className="text-sm text-gray-500 dark:text-gray-400">Department</p>
-              <p className="font-medium text-gray-900 dark:text-white">
+              <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Department</p>
+              <p className="mt-0.5 text-sm font-medium text-slate-900 dark:text-white">
                 {teacher.department.name} ({teacher.department.code})
               </p>
             </div>
             <div>
-              <p className="text-sm text-gray-500 dark:text-gray-400">Specialization</p>
-              <p className="font-medium text-gray-900 dark:text-white">{teacher.specialization || 'Not specified'}</p>
+              <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Specialization</p>
+              <p className="mt-0.5 text-sm font-medium text-slate-900 dark:text-white">
+                {teacher.specialization || 'Not specified'}
+              </p>
             </div>
             <div>
-              <p className="text-sm text-gray-500 dark:text-gray-400">Qualifications</p>
-              <p className="font-medium text-gray-900 dark:text-white">{teacher.qualifications || 'Not specified'}</p>
+              <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Qualifications</p>
+              <p className="mt-0.5 text-sm font-medium text-slate-900 dark:text-white">
+                {teacher.qualifications || 'Not specified'}
+              </p>
             </div>
             <div>
-              <p className="text-sm text-gray-500 dark:text-gray-400">Hire Date</p>
-              <p className="font-medium text-gray-900 dark:text-white">{formatDate(teacher.hireDate)}</p>
+              <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Hire Date</p>
+              <p className="mt-0.5 text-sm font-medium tabular-nums text-slate-900 dark:text-white">
+                {formatDate(teacher.hireDate)}
+              </p>
             </div>
             <div>
-              <p className="text-sm text-gray-500 dark:text-gray-400">Courses Teaching</p>
-              <p className="font-medium text-gray-900 dark:text-white">{teacher._count.courses}</p>
+              <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Courses Teaching</p>
+              <p className="mt-0.5 text-sm font-medium tabular-nums text-slate-900 dark:text-white">
+                {teacher._count?.courses ?? 0}
+              </p>
             </div>
           </div>
         </div>
 
-        <div className="px-6 py-4 border-t border-gray-200 dark:border-gray-700 flex justify-end gap-3">
+        <div className="px-6 py-4 border-t border-slate-200/70 dark:border-white/10 flex justify-end">
           <button
             onClick={onClose}
-            className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600"
+            className="px-4 py-2 text-sm font-medium whitespace-nowrap text-slate-700 dark:text-slate-200 bg-slate-100/80 dark:bg-white/10 border border-slate-300 dark:border-white/15 rounded-xl hover:bg-slate-200/80 dark:hover:bg-white/15 transition-colors"
           >
             Close
           </button>

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { Plus } from 'lucide-react'
 import { ProgrammesTable, type Programme } from '@/components/programmes/ProgrammesTable'
 import { ProgrammeForm } from '@/components/programmes/ProgrammeForm'
 import { toast } from 'sonner'
@@ -18,12 +19,14 @@ export default function ProgrammesPage() {
   const fetchProgrammes = async () => {
     try {
       const res = await fetch('/api/programmes')
-      if (res.ok) {
-        const data = await res.json()
-        setProgrammes(data.programmes || [])
+      if (!res.ok) {
+        throw new Error('Failed to load programmes')
       }
+      const data = await res.json()
+      setProgrammes(Array.isArray(data) ? data : (data.programmes ?? []))
     } catch (error) {
       console.error('Failed to fetch programmes:', error)
+      toast.error('Failed to load programmes')
     } finally {
       setIsLoading(false)
     }
@@ -59,36 +62,37 @@ export default function ProgrammesPage() {
     }
   }
 
-  const handleEditProgramme = (programme: Programme) => {
-    setEditingProgramme(programme)
-  }
-
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Programmes</h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-1">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Programmes</h1>
+          <p className="text-slate-600 dark:text-slate-400 mt-1">
             Manage academic programmes and curricula
           </p>
         </div>
         <button
           onClick={() => setShowCreateForm(true)}
-          className="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700"
+          className="px-4 py-2 text-sm font-medium whitespace-nowrap text-white bg-sky-600 border border-sky-700 dark:border-sky-500/50 rounded-xl hover:bg-sky-700 transition-colors flex items-center gap-1.5 self-start sm:self-auto"
         >
+          <Plus className="w-4 h-4" />
           New Programme
         </button>
       </div>
 
       {isLoading ? (
-        <div className="card p-8 text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600 mx-auto"></div>
-          <p className="mt-2 text-gray-500 dark:text-gray-400">Loading programmes...</p>
+        <div className="glass-card rounded-2xl p-6 space-y-4 animate-pulse">
+          <div className="h-6 w-40 rounded-lg bg-slate-200/70 dark:bg-white/10" />
+          <div className="space-y-3">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="h-12 rounded-xl bg-slate-200/50 dark:bg-white/5" />
+            ))}
+          </div>
         </div>
       ) : (
         <ProgrammesTable
           programmes={programmes}
-          onEdit={handleEditProgramme}
+          onEdit={(programme) => setEditingProgramme(programme)}
           onDelete={handleProgrammeDeleted}
         />
       )}

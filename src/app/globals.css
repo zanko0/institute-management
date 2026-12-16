@@ -113,4 +113,15 @@
   .dark {
     --background: var(--color-app-bg);
   }
+  .input {
+  @apply w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 dark:border-white/20 bg-white/80 dark:bg-slate-900/60 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/40 focus:border-sky-500 transition-colors;
+ }
+}
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  a[href],
+  select:not(:disabled) {
+    cursor: pointer;
+  }
 }

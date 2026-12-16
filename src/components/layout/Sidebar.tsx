@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
@@ -35,7 +35,6 @@ interface NavItem {
   title: string
   href: string
   icon: React.ComponentType<{ className?: string }>
-  children?: NavItem[]
   roles?: string[]
 }
 
@@ -156,18 +155,27 @@ interface SidebarProps {
   onToggleCollapse?: () => void
 }
 
+function findActiveSection(pathname: string) {
+  return sectionOrder.find(section =>
+    navigation[section]?.some(
+      item => pathname === item.href || pathname.startsWith(item.href + '/')
+    )
+  )
+}
+
 export function Sidebar({ userRole, collapsed = false, onToggleCollapse }: SidebarProps) {
   const pathname = usePathname()
   const [expandedSections, setExpandedSections] = useState<string[]>(() => {
-    const activeSection = sectionOrder.find(section =>
-      navigation[section]?.some(
-        item => pathname === item.href || pathname.startsWith(item.href + '/')
-      )
-    )
-    return activeSection && activeSection !== 'dashboard'
-      ? ['dashboard', activeSection]
-      : ['dashboard']
+    const active = findActiveSection(pathname)
+    return active && active !== 'dashboard' ? ['dashboard', active] : ['dashboard']
   })
+
+  useEffect(() => {
+    const active = findActiveSection(pathname)
+    if (active) {
+      setExpandedSections(prev => (prev.includes(active) ? prev : [...prev, active]))
+    }
+  }, [pathname])
 
   const toggleSection = (section: string) => {
     setExpandedSections(prev =>
@@ -175,16 +183,7 @@ export function Sidebar({ userRole, collapsed = false, onToggleCollapse }: Sideb
     )
   }
 
-  const isSectionExpanded = (section: string) => expandedSections.includes(section)
-
-  const hasAccess = (item: NavItem): boolean => {
-    if (!item.roles) return true
-    return item.roles.includes(userRole)
-  }
-
-  const filteredNavigation = Object.fromEntries(
-    Object.entries(navigation).filter(([, items]) => items.some(hasAccess))
-  )
+  const hasAccess = (item: NavItem): boolean => !item.roles || item.roles.includes(userRole)
 
   return (
     <aside
@@ -194,7 +193,12 @@ export function Sidebar({ userRole, collapsed = false, onToggleCollapse }: Sideb
       )}
     >
       <div className="flex flex-col h-full">
-        <div className={cn('flex items-center h-16 border-b border-slate-200/80 dark:border-white/10', collapsed ? 'justify-center px-2' : 'justify-between px-4')}>
+        <div
+          className={cn(
+            'flex items-center h-16 border-b border-slate-200/80 dark:border-white/10',
+            collapsed ? 'justify-center px-2' : 'justify-between px-4'
+          )}
+        >
           <Link href="/dashboard" className="flex items-center gap-2 overflow-hidden">
             <Building2 className="w-7 h-7 text-cyan-600 dark:text-cyan-400 shrink-0" />
             {!collapsed && (
@@ -214,106 +218,98 @@ export function Sidebar({ userRole, collapsed = false, onToggleCollapse }: Sideb
           )}
         </div>
 
-        <nav className={cn('flex-1 py-4 overflow-y-auto', collapsed ? 'px-2 space-y-1' : 'px-3 space-y-2')}>
-          {sectionOrder
-            .filter(key => filteredNavigation[key])
-            .map(section => {
-              const items = filteredNavigation[section].filter(hasAccess)
-              if (items.length === 0) return null
+        <nav className={cn('flex-1 py-3 overflow-y-auto', collapsed ? 'px-2 space-y-1' : 'px-3 space-y-1')}>
+          {sectionOrder.map(section => {
+            const items = (navigation[section] || []).filter(hasAccess)
+            if (items.length === 0) return null
 
-              if (collapsed) {
-                const firstItem = items[0]
-                const isActive = items.some(item => pathname === item.href || pathname.startsWith(item.href + '/'))
-                return (
-                  <Link
-                    key={section}
-                    href={firstItem.href}
-                    className={cn(
-                      'flex items-center justify-center px-3 py-2.5 rounded-lg transition-colors',
-                      isActive
-                        ? 'bg-cyan-50 text-cyan-700 border border-cyan-200 dark:bg-cyan-500/10 dark:text-cyan-400 dark:border-cyan-500/20'
-                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white'
-                    )}
-                    title={sectionLabels[section]}
-                  >
-                    <firstItem.icon className="w-5 h-5 shrink-0" />
-                  </Link>
-                )
-              }
+            const isSectionActive = items.some(
+              item => pathname === item.href || pathname.startsWith(item.href + '/')
+            )
 
-              const hasChildren = items.some(item => item.children && item.children.length > 0)
-              const isSectionActive = items.some(
-                item => pathname === item.href || pathname.startsWith(item.href + '/')
-              )
-
+            if (collapsed) {
+              const firstItem = items[0]
               return (
-                <div key={section}>
-                  <button
-                    onClick={() => toggleSection(section)}
-                    className={cn(
-                      'w-full flex items-center justify-between px-3 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wider transition-colors',
-                      isSectionActive
-                        ? 'text-cyan-700 dark:text-cyan-400'
-                        : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
-                    )}
-                  >
-                    <span className="flex items-center gap-2 truncate">{sectionLabels[section]}</span>
-                    <ChevronRight
-                      className={cn(
-                        'w-3.5 h-3.5 shrink-0 transition-transform duration-200',
-                        isSectionExpanded(section) && 'rotate-90'
-                      )}
-                    />
-                  </button>
-
-                  {hasChildren && isSectionExpanded(section) && (
-                    <div className="mt-1 ml-2 space-y-1 border-l border-slate-200/80 dark:border-white/10 pl-3 animate-glass-in">
-                      {items
-                        .filter(item => item.children && item.children.length > 0)
-                        .flatMap(item =>
-                          item.children!.filter(hasAccess).map(child => (
-                            <Link
-                              key={child.href}
-                              href={child.href}
-                              className={cn(
-                                'flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-sm transition-colors whitespace-nowrap',
-                                pathname === child.href
-                                  ? 'bg-cyan-50 text-cyan-700 border border-cyan-200 font-medium dark:bg-cyan-500/10 dark:text-cyan-400 dark:border-cyan-500/20'
-                                  : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white'
-                              )}
-                            >
-                              <child.icon className="w-4 h-4 shrink-0" />
-                              {child.title}
-                            </Link>
-                          ))
-                        )}
-                    </div>
+                <Link
+                  key={section}
+                  href={firstItem.href}
+                  className={cn(
+                    'flex items-center justify-center px-3 py-2 rounded-lg transition-colors',
+                    isSectionActive
+                      ? 'bg-cyan-50 text-cyan-700 border border-cyan-200 dark:bg-cyan-500/10 dark:text-cyan-400 dark:border-cyan-500/20'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white'
                   )}
-
-                  {!hasChildren && isSectionExpanded(section) && (
-                    <div className="mt-1 space-y-1 animate-glass-in">
-                      {items
-                        .filter(item => !item.children || item.children.length === 0)
-                        .map(item => (
-                          <Link
-                            key={item.href}
-                            href={item.href}
-                            className={cn(
-                              'flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-colors whitespace-nowrap',
-                              pathname === item.href
-                                ? 'bg-cyan-50 text-cyan-700 border border-cyan-200 font-medium dark:bg-cyan-500/10 dark:text-cyan-400 dark:border-cyan-500/20'
-                                : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white'
-                            )}
-                          >
-                            <item.icon className="w-4 h-4 shrink-0" />
-                            {item.title}
-                          </Link>
-                        ))}
-                    </div>
-                  )}
-                </div>
+                  title={sectionLabels[section]}
+                >
+                  <firstItem.icon className="w-5 h-5 shrink-0" />
+                </Link>
               )
-            })}
+            }
+
+            if (items.length === 1) {
+              const item = items[0]
+              const isActive = pathname === item.href
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={cn(
+                    'flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-sm transition-colors whitespace-nowrap',
+                    isActive
+                      ? 'bg-cyan-50 text-cyan-700 border border-cyan-200 font-medium dark:bg-cyan-500/10 dark:text-cyan-400 dark:border-cyan-500/20'
+                      : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white'
+                  )}
+                >
+                  <item.icon className="w-4 h-4 shrink-0" />
+                  {item.title}
+                </Link>
+              )
+            }
+
+            const isExpanded = expandedSections.includes(section)
+
+            return (
+              <div key={section}>
+                <button
+                  onClick={() => toggleSection(section)}
+                  className={cn(
+                    'w-full flex items-center justify-between px-3 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wider transition-colors',
+                    isSectionActive
+                      ? 'text-cyan-700 dark:text-cyan-400'
+                      : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                  )}
+                >
+                  <span className="truncate">{sectionLabels[section]}</span>
+                  <ChevronRight
+                    className={cn(
+                      'w-3.5 h-3.5 shrink-0 transition-transform duration-200',
+                      isExpanded && 'rotate-90'
+                    )}
+                  />
+                </button>
+
+                {isExpanded && (
+                  <div className="mt-0.5 space-y-0.5 animate-glass-in">
+                    {items.map(item => (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        className={cn(
+                          'flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-sm transition-colors whitespace-nowrap',
+                          pathname === item.href
+                            ? 'bg-cyan-50 text-cyan-700 border border-cyan-200 font-medium dark:bg-cyan-500/10 dark:text-cyan-400 dark:border-cyan-500/20'
+                            : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/5 dark:hover:text-white'
+                        )}
+                      >
+                        <item.icon className="w-4 h-4 shrink-0" />
+                        {item.title}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )
+          })}
         </nav>
 
         <div className="p-2 border-t border-slate-200/80 dark:border-white/10">
@@ -322,7 +318,14 @@ export function Sidebar({ userRole, collapsed = false, onToggleCollapse }: Sideb
             className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/5 transition-colors whitespace-nowrap"
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
-            {collapsed ? <ChevronRight className="w-5 h-5" /> : <><ChevronLeft className="w-5 h-5" /><span>Collapse</span></>}
+            {collapsed ? (
+              <ChevronRight className="w-5 h-5" />
+            ) : (
+              <>
+                <ChevronLeft className="w-5 h-5" />
+                <span>Collapse</span>
+              </>
+            )}
           </button>
         </div>
       </div>
