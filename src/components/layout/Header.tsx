@@ -309,9 +309,18 @@ export function Header({ onMenuClick, sidebarCollapsed }: HeaderProps) {
                 placeholder="Type a page name (Students, Invoices, Attendance...)"
                 className="w-full bg-transparent text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
               />
-              <kbd className="px-1.5 py-0.5 text-[11px] font-mono rounded border border-slate-200 dark:border-white/15 text-slate-400">
-                Esc
-              </kbd>
+              <button
+                type="button"
+                onClick={() => setShowCommand(false)}
+                onContextMenu={(e) => {
+                  e.preventDefault()
+                  setShowCommand(false)
+              }}
+              aria-label="Close command palette"
+              className="px-2 py-0.5 text-[11px] font-mono rounded-md border border-slate-200 dark:border-white/15 bg-slate-100/80 dark:bg-white/5 text-slate-500 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-white/30 transition-colors shrink-0"
+            >
+             Esc
+            </button>
             </div>
 
             <div className="max-h-72 overflow-y-auto p-2">

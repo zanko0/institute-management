@@ -1,5 +1,6 @@
 import { auth } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
+import { CheckCircle2 } from 'lucide-react'
 
 export default async function OverdueBooksPage() {
   const session = await auth()
@@ -16,93 +17,135 @@ export default async function OverdueBooksPage() {
         },
       },
       student: {
-        include: { user: { select: { firstName: true, lastName: true, email: true, phone: true } } },
+        include: {
+          user: { select: { firstName: true, lastName: true, email: true, phone: true } },
+        },
       },
     },
     where: {
-      status: { in: ['ACTIVE'] },
+      status: { in: ['ACTIVE', 'OVERDUE'] },
       dueDate: { lt: new Date() },
     },
     orderBy: { dueDate: 'asc' },
   })
 
+  const now = Date.now()
+
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Overdue Books</h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-1">
-            Track and manage overdue book loans
-          </p>
-        </div>
+      <div>
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Overdue Books</h1>
+        <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+          Past-due library loans and borrower contact details
+        </p>
       </div>
 
-      <div className="card">
-        <div className="card-header flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Overdue Loans</h2>
-          <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400">
+      <div className="glass-card overflow-hidden">
+        <div className="px-6 py-4 border-b border-slate-200/70 dark:border-white/10 flex items-center justify-between">
+          <h2 className="text-base font-semibold text-slate-900 dark:text-white">Overdue Loans</h2>
+          <span
+            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border tabular-nums ${
+              overdueLoans.length > 0
+                ? 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300'
+                : 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300'
+            }`}
+          >
             {overdueLoans.length} overdue
           </span>
         </div>
-        <div className="card-body p-0">
-          {overdueLoans.length === 0 ? (
-            <div className="py-12 text-center">
-              <p className="text-gray-500 dark:text-gray-400">No overdue books — great job!</p>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Book</th>
-                    <th>Student</th>
-                    <th>Email</th>
-                    <th>Phone</th>
-                    <th>Loan Date</th>
-                    <th>Due Date</th>
-                    <th>Days Overdue</th>
-                    <th>Fine</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {overdueLoans.map((loan) => {
-                    const daysOverdue = Math.floor(
-                      (new Date().getTime() - new Date(loan.dueDate).getTime()) / (1000 * 60 * 60 * 24)
-                    )
-                    return (
-                      <tr key={loan.id}>
-                        <td className="font-medium max-w-xs truncate block">{loan.bookCopy?.book?.title}</td>
-                        <td>
-                          {loan.student?.user
-                            ? `${loan.student.user.firstName} ${loan.student.user.lastName}`
-                            : '—'}
-                        </td>
-                        <td className="text-sm text-gray-500">{loan.student?.user?.email || '—'}</td>
-                        <td className="text-sm text-gray-500">{loan.student?.user?.phone || '—'}</td>
-                        <td className="text-sm text-gray-500">
-                          {new Date(loan.loanDate).toLocaleDateString()}
-                        </td>
-                        <td className="text-sm text-gray-500">
-                          {new Date(loan.dueDate).toLocaleDateString()}
-                        </td>
-                        <td className="font-medium text-red-600 dark:text-red-400">{daysOverdue}</td>
-                        <td className="font-medium text-red-600 dark:text-red-400">
-                          ${(loan.fineAmount || 0).toFixed(2)}
-                        </td>
-                        <td>
-                          <button className="text-primary-600 hover:underline text-sm">
+
+        {overdueLoans.length === 0 ? (
+          <div className="py-14 px-6 text-center">
+            <CheckCircle2 className="w-10 h-10 mx-auto text-emerald-500 mb-3" />
+            <p className="text-sm font-medium text-slate-900 dark:text-white">
+              No overdue books
+            </p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              All active library loans are within their due dates.
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="table w-full">
+              <thead>
+                <tr>
+                  <th>Book</th>
+                  <th>Student</th>
+                  <th>Email</th>
+                  <th>Phone</th>
+                  <th>Loan Date</th>
+                  <th>Due Date</th>
+                  <th className="text-right">Days Overdue</th>
+                  <th className="text-right">Fine</th>
+                  <th className="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200/60 dark:divide-white/10">
+                {overdueLoans.map((loan) => {
+                  const daysOverdue = Math.max(
+                    0,
+                    Math.floor((now - new Date(loan.dueDate).getTime()) / (1000 * 60 * 60 * 24))
+                  )
+                  const fine = Number(loan.fineAmount ?? 0)
+                  const email = loan.student?.user?.email
+                  const bookTitle = loan.bookCopy?.book?.title || 'Library Book'
+
+                  return (
+                    <tr
+                      key={loan.id}
+                      className="hover:bg-slate-50/70 dark:hover:bg-white/5 transition-colors"
+                    >
+                      <td className="text-sm font-medium text-slate-900 dark:text-white">
+                        <span className="block max-w-xs truncate">{bookTitle}</span>
+                      </td>
+                      <td className="text-sm text-slate-700 dark:text-slate-300">
+                        {loan.student?.user
+                          ? `${loan.student.user.firstName} ${loan.student.user.lastName}`
+                          : '—'}
+                      </td>
+                      <td className="text-sm text-slate-500 dark:text-slate-400">
+                        {email || '—'}
+                      </td>
+                      <td className="text-sm text-slate-500 dark:text-slate-400">
+                        {loan.student?.user?.phone || '—'}
+                      </td>
+                      <td className="text-sm tabular-nums text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                        {loan.loanDate ? new Date(loan.loanDate).toLocaleDateString() : '—'}
+                      </td>
+                      <td className="text-sm tabular-nums text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                        {loan.dueDate ? new Date(loan.dueDate).toLocaleDateString() : '—'}
+                      </td>
+                      <td className="text-sm font-medium text-right tabular-nums text-rose-600 dark:text-rose-400">
+                        {daysOverdue}
+                      </td>
+                      <td
+                        className={`text-sm font-medium text-right tabular-nums ${
+                          fine > 0
+                            ? 'text-rose-600 dark:text-rose-400'
+                            : 'text-slate-500 dark:text-slate-400'
+                        }`}
+                      >
+                        ${fine.toFixed(2)}
+                      </td>
+                      <td className="text-right">
+                        {email ? (
+                          <a
+                            href={`mailto:${email}?subject=${encodeURIComponent(`Overdue Book: ${bookTitle}`)}`}
+                            className="text-sm font-medium text-cyan-600 hover:text-cyan-700 dark:text-cyan-400 dark:hover:text-cyan-300 hover:underline"
+                          >
                             Contact
-                          </button>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
+                          </a>
+                        ) : (
+                          <span className="text-sm text-slate-400">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   )

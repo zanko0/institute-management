@@ -24,12 +24,12 @@ export default function EnrolmentsPage() {
   const fetchEnrolments = async () => {
     try {
       const res = await fetch('/api/enrolments')
-      if (res.ok) {
-        const data = await res.json()
-        setEnrolments(data.enrolments || [])
-      }
+      if (!res.ok) throw new Error('Failed to load enrolments')
+      const data = await res.json()
+      setEnrolments(Array.isArray(data.enrolments) ? data.enrolments : [])
     } catch (error) {
       console.error('Failed to fetch enrolments:', error)
+      toast.error('Failed to load enrolments')
     } finally {
       setIsLoading(false)
     }
@@ -47,23 +47,23 @@ export default function EnrolmentsPage() {
 
       if (studentsRes.ok) {
         const data = await studentsRes.json()
-        setStudents(data.students || [])
+        setStudents(Array.isArray(data.students) ? data.students : [])
       }
       if (coursesRes.ok) {
         const data = await coursesRes.json()
-        setCourses(data.courses || [])
+        setCourses(Array.isArray(data.courses) ? data.courses : [])
       }
       if (academicYearsRes.ok) {
         const data = await academicYearsRes.json()
-        setAcademicYears(data.academicYears || [])
+        setAcademicYears(Array.isArray(data.academicYears) ? data.academicYears : [])
       }
       if (semestersRes.ok) {
         const data = await semestersRes.json()
-        setSemesters(data.semesters || [])
+        setSemesters(Array.isArray(data.semesters) ? data.semesters : [])
       }
       if (programmesRes.ok) {
         const data = await programmesRes.json()
-        setProgrammes(data.programmes || [])
+        setProgrammes(Array.isArray(data.programmes) ? data.programmes : [])
       }
     } catch (error) {
       console.error('Failed to fetch options:', error)
@@ -89,7 +89,7 @@ export default function EnrolmentsPage() {
       })
 
       if (!res.ok) {
-        const data = await res.json()
+        const data = await res.json().catch(() => ({}))
         throw new Error(data.error || 'Failed to delete enrolment')
       }
 
@@ -100,31 +100,28 @@ export default function EnrolmentsPage() {
     }
   }
 
-  const handleEditEnrolment = (enrolment: Enrolment) => {
-    setEditingEnrolment(enrolment)
-  }
-
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Enrolments</h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-1">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Enrolments</h1>
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
             Manage student course enrolments
           </p>
         </div>
         <button
           onClick={() => setShowCreateForm(true)}
-          className="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700"
+          className="px-4 py-2 text-sm font-medium text-white bg-cyan-600 hover:bg-cyan-700 border border-cyan-500/40 rounded-lg transition-colors"
         >
           New Enrolment
         </button>
       </div>
 
       {isLoading ? (
-        <div className="card p-8 text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600 mx-auto"></div>
-          <p className="mt-2 text-gray-500 dark:text-gray-400">Loading enrolments...</p>
+        <div className="glass-card p-6 space-y-3">
+          {[...Array(5)].map((_, i) => (
+            <div key={i} className="h-10 rounded-lg bg-slate-200/70 dark:bg-white/10 animate-pulse" />
+          ))}
         </div>
       ) : (
         <EnrolmentsTable
@@ -134,7 +131,7 @@ export default function EnrolmentsPage() {
           academicYears={academicYears}
           semesters={semesters}
           programmes={programmes}
-          onEdit={handleEditEnrolment}
+          onEdit={setEditingEnrolment}
           onDelete={handleEnrolmentDeleted}
         />
       )}

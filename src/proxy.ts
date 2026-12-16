@@ -1,20 +1,20 @@
-import { NextResponse } from 'next/server'
+import { NextResponse, type NextRequest } from 'next/server'
 import { auth } from './lib/auth'
 import { UserRole } from '@prisma/client'
 
 // Define role-based route access (routes are at root level due to (dashboard) route group, except /dashboard itself)
 const roleRoutes: Record<UserRole, string[]> = {
-  SUPER_ADMIN: ['/dashboard', '/admissions', '/students', '/teachers', '/staff', '/departments', '/programmes', '/courses', '/academic-years', '/enrolments', '/classrooms', '/timetables', '/attendance', '/examinations', '/finance', '/library', '/announcements', '/documents', '/reports', '/users', '/settings', '/audit-logs'],
-  INSTITUTE_ADMIN: ['/dashboard', '/admissions', '/students', '/teachers', '/staff', '/departments', '/programmes', '/courses', '/academic-years', '/enrolments', '/classrooms', '/timetables', '/attendance', '/examinations', '/finance', '/library', '/announcements', '/documents', '/reports'],
-  REGISTRAR: ['/dashboard', '/admissions', '/students', '/teachers', '/departments', '/programmes', '/courses', '/academic-years', '/enrolments', '/timetables', '/attendance', '/examinations', '/announcements', '/documents', '/reports'],
-  DEPARTMENT_HEAD: ['/dashboard', '/students', '/teachers', '/departments', '/programmes', '/courses', '/enrolments', '/timetables', '/attendance', '/examinations', '/announcements', '/documents', '/reports'],
+  SUPER_ADMIN: ['/dashboard', '/admissions', '/students', '/teachers', '/staff', '/departments', '/programmes', '/courses', '/academic-years', '/semesters', '/enrolments', '/classrooms', '/timetables', '/attendance', '/examinations', '/finance', '/library', '/announcements', '/documents', '/reports', '/users', '/settings', '/audit-logs'],
+  INSTITUTE_ADMIN: ['/dashboard', '/admissions', '/students', '/teachers', '/staff', '/departments', '/programmes', '/courses', '/academic-years', '/semesters', '/enrolments', '/classrooms', '/timetables', '/attendance', '/examinations', '/finance', '/library', '/announcements', '/documents', '/reports'],
+  REGISTRAR: ['/dashboard', '/admissions', '/students', '/teachers', '/departments', '/programmes', '/courses', '/academic-years', '/semesters', '/enrolments', '/timetables', '/attendance', '/examinations', '/announcements', '/documents', '/reports'],
+  DEPARTMENT_HEAD: ['/dashboard', '/students', '/teachers', '/departments', '/programmes', '/courses', '/semesters', '/enrolments', '/timetables', '/attendance', '/examinations', '/announcements', '/documents', '/reports'],
   TEACHER: ['/dashboard', '/courses', '/timetables', '/attendance', '/examinations', '/announcements', '/documents'],
   ACCOUNTANT: ['/dashboard', '/students', '/finance', '/reports', '/documents', '/announcements'],
   LIBRARIAN: ['/dashboard', '/students', '/library', '/reports', '/announcements'],
   STUDENT: ['/dashboard', '/courses', '/timetables', '/attendance', '/examinations', '/finance', '/library', '/announcements', '/documents'],
 }
 
-export default async function middleware(req: any) {
+export default async function proxy(req: NextRequest) {
   const session = await auth()
   const path = req.nextUrl.pathname
 
@@ -25,11 +25,8 @@ export default async function middleware(req: any) {
 
   // Require authentication for all other routes
   if (!session?.user) {
-    console.log('Middleware: No session, redirecting to /login')
     return NextResponse.redirect(new URL('/login', req.url))
   }
-
-  console.log('Middleware: Session found for user', session.user.email)
 
   const userRole = session.user.role as UserRole
   const allowedRoutes = roleRoutes[userRole] || []
@@ -58,6 +55,7 @@ export const config = {
     '/programmes/:path*',
     '/courses/:path*',
     '/academic-years/:path*',
+    '/semesters/:path*',
     '/enrolments/:path*',
     '/classrooms/:path*',
     '/timetables/:path*',

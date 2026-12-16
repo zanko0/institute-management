@@ -14,6 +14,7 @@ export default async function AcademicReportsPage() {
     studentsByYear,
     totalEnrolments,
     enrolmentsByCourse,
+    activeTeachersCount,
     teacherWorkload,
   ] = await Promise.all([
     prisma.student.count({ where: { status: 'ACTIVE' } }),
@@ -26,6 +27,7 @@ export default async function AcademicReportsPage() {
       by: ['currentYear'],
       where: { status: 'ACTIVE' },
       _count: { id: true },
+      orderBy: { currentYear: 'asc' },
     }),
     prisma.enrolment.count({ where: { status: 'ACTIVE' } }),
     prisma.enrolment.groupBy({
@@ -35,6 +37,7 @@ export default async function AcademicReportsPage() {
       orderBy: { _count: { id: 'desc' } },
       take: 10,
     }),
+    prisma.teacher.count({ where: { employmentStatus: 'ACTIVE' } }),
     prisma.teacher.findMany({
       where: { employmentStatus: 'ACTIVE' },
       include: {
@@ -46,121 +49,183 @@ export default async function AcademicReportsPage() {
     }),
   ])
 
+  const courseIds = enrolmentsByCourse.map((e) => e.courseId)
+  const courses = courseIds.length
+    ? await prisma.course.findMany({
+        where: { id: { in: courseIds } },
+        select: { id: true, name: true, code: true },
+      })
+    : []
+  const courseMap = new Map(courses.map((c) => [c.id, c]))
+
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Academic Reports</h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-1">
-            Student performance, enrolments, and academic analytics
-          </p>
-        </div>
+      <div>
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Academic Reports</h1>
+        <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+          Active student distribution, course enrolments, and teacher workload
+        </p>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <div className="card p-4">
-          <p className="text-sm text-gray-500 dark:text-gray-400">Total Students</p>
-          <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">{totalStudents}</p>
-        </div>
-        <div className="card p-4">
-          <p className="text-sm text-gray-500 dark:text-gray-400">Active Enrolments</p>
-          <p className="text-2xl font-bold text-green-600 dark:text-green-400">{totalEnrolments}</p>
-        </div>
-        <div className="card p-4">
-          <p className="text-sm text-gray-500 dark:text-gray-400">Programmes</p>
-          <p className="text-2xl font-bold text-purple-600 dark:text-purple-400">
-            {(studentsByProgramme as any[]).length}
+        <div className="glass-card p-5">
+          <p className="text-sm font-medium text-slate-600 dark:text-slate-400">Active Students</p>
+          <p className="mt-1 text-2xl font-bold tabular-nums text-cyan-600 dark:text-cyan-400">
+            {totalStudents}
           </p>
         </div>
-        <div className="card p-4">
-          <p className="text-sm text-gray-500 dark:text-gray-400">Active Teachers</p>
-          <p className="text-2xl font-bold text-orange-600 dark:text-orange-400">
-            {teacherWorkload.length}
+        <div className="glass-card p-5">
+          <p className="text-sm font-medium text-slate-600 dark:text-slate-400">
+            Active Enrolments
+          </p>
+          <p className="mt-1 text-2xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+            {totalEnrolments}
+          </p>
+        </div>
+        <div className="glass-card p-5">
+          <p className="text-sm font-medium text-slate-600 dark:text-slate-400">
+            Active Programmes
+          </p>
+          <p className="mt-1 text-2xl font-bold tabular-nums text-slate-900 dark:text-white">
+            {studentsByProgramme.length}
+          </p>
+        </div>
+        <div className="glass-card p-5">
+          <p className="text-sm font-medium text-slate-600 dark:text-slate-400">Active Teachers</p>
+          <p className="mt-1 text-2xl font-bold tabular-nums text-slate-900 dark:text-white">
+            {activeTeachersCount}
           </p>
         </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="card">
-          <div className="card-header">
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Students by Year Level</h2>
+        <div className="glass-card overflow-hidden">
+          <div className="px-6 py-4 border-b border-slate-200/70 dark:border-white/10">
+            <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+              Students by Year Level
+            </h2>
           </div>
-          <div className="card-body p-0">
+          {studentsByYear.length === 0 ? (
+            <div className="py-12 px-6 text-center text-sm text-slate-500 dark:text-slate-400">
+              No active students yet
+            </div>
+          ) : (
             <div className="overflow-x-auto">
-              <table className="table">
+              <table className="table w-full">
                 <thead>
                   <tr>
                     <th>Year</th>
-                    <th>Students</th>
+                    <th className="text-right">Students</th>
                   </tr>
                 </thead>
-                <tbody>
-                  {(studentsByYear as any[]).map((row) => (
-                    <tr key={row.currentYear}>
-                      <td className="font-medium">Year {row.currentYear}</td>
-                      <td className="text-sm text-gray-500">{row._count.id}</td>
+                <tbody className="divide-y divide-slate-200/60 dark:divide-white/10">
+                  {studentsByYear.map((row) => (
+                    <tr
+                      key={row.currentYear}
+                      className="hover:bg-slate-50/70 dark:hover:bg-white/5 transition-colors"
+                    >
+                      <td className="text-sm font-medium text-slate-900 dark:text-white">
+                        Year {row.currentYear}
+                      </td>
+                      <td className="text-sm text-right tabular-nums text-slate-600 dark:text-slate-400">
+                        {row._count.id}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-          </div>
+          )}
         </div>
 
-        <div className="card">
-          <div className="card-header">
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Top Enrolled Courses</h2>
+        <div className="glass-card overflow-hidden">
+          <div className="px-6 py-4 border-b border-slate-200/70 dark:border-white/10">
+            <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+              Top Enrolled Courses
+            </h2>
           </div>
-          <div className="card-body p-0">
+          {enrolmentsByCourse.length === 0 ? (
+            <div className="py-12 px-6 text-center text-sm text-slate-500 dark:text-slate-400">
+              No active enrolments yet
+            </div>
+          ) : (
             <div className="overflow-x-auto">
-              <table className="table">
+              <table className="table w-full">
                 <thead>
                   <tr>
-                    <th>Course ID</th>
-                    <th>Enrolments</th>
+                    <th>Course</th>
+                    <th className="text-right">Enrolments</th>
                   </tr>
                 </thead>
-                <tbody>
-                  {(enrolmentsByCourse as any[]).map((row, index) => (
-                    <tr key={row.courseId}>
-                      <td className="font-mono text-sm">{row.courseId}</td>
-                      <td className="text-sm text-gray-500">{row._count.id}</td>
-                    </tr>
-                  ))}
+                <tbody className="divide-y divide-slate-200/60 dark:divide-white/10">
+                  {enrolmentsByCourse.map((row) => {
+                    const course = courseMap.get(row.courseId)
+                    return (
+                      <tr
+                        key={row.courseId}
+                        className="hover:bg-slate-50/70 dark:hover:bg-white/5 transition-colors"
+                      >
+                        <td>
+                          <p className="text-sm font-medium text-slate-900 dark:text-white">
+                            {course?.name || 'Unknown Course'}
+                          </p>
+                          {course?.code && (
+                            <p className="text-xs text-slate-500 dark:text-slate-400">
+                              {course.code}
+                            </p>
+                          )}
+                        </td>
+                        <td className="text-sm text-right tabular-nums text-slate-600 dark:text-slate-400">
+                          {row._count.id}
+                        </td>
+                      </tr>
+                    )
+                  })}
                 </tbody>
               </table>
             </div>
-          </div>
+          )}
         </div>
 
-        <div className="card">
-          <div className="card-header">
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Teacher Workload</h2>
+        <div className="glass-card overflow-hidden lg:col-span-2">
+          <div className="px-6 py-4 border-b border-slate-200/70 dark:border-white/10">
+            <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+              Teacher Workload (Top 10)
+            </h2>
           </div>
-          <div className="card-body p-0">
+          {teacherWorkload.length === 0 ? (
+            <div className="py-12 px-6 text-center text-sm text-slate-500 dark:text-slate-400">
+              No active teachers yet
+            </div>
+          ) : (
             <div className="overflow-x-auto">
-              <table className="table">
+              <table className="table w-full">
                 <thead>
                   <tr>
                     <th>Teacher</th>
-                    <th>Active Courses</th>
+                    <th className="text-right">Active Courses</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="divide-y divide-slate-200/60 dark:divide-white/10">
                   {teacherWorkload.map((teacher) => (
-                    <tr key={teacher.id}>
-                      <td className="font-medium">
-                        {teacher.user.firstName} {teacher.user.lastName}
+                    <tr
+                      key={teacher.id}
+                      className="hover:bg-slate-50/70 dark:hover:bg-white/5 transition-colors"
+                    >
+                      <td className="text-sm font-medium text-slate-900 dark:text-white">
+                        {teacher.user
+                          ? `${teacher.user.firstName} ${teacher.user.lastName}`
+                          : '—'}
                       </td>
-                      <td className="text-sm text-gray-500">
-                        {teacher._count.courses}
+                      <td className="text-sm text-right tabular-nums text-slate-600 dark:text-slate-400">
+                        {teacher._count?.courses ?? 0}
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-          </div>
+          )}
         </div>
       </div>
     </div>
